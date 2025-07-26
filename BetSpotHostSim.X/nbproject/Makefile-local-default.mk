@@ -34,5 +34,5 @@ MP_CPPC_DIR="c:\Program Files (x86)\GNU Arm Embedded Toolchain\10 2021.10\bin"
 MP_AS_DIR="c:\Program Files (x86)\GNU Arm Embedded Toolchain\10 2021.10\bin"
 MP_LD_DIR="c:\Program Files (x86)\GNU Arm Embedded Toolchain\10 2021.10\bin"
 MP_AR_DIR="c:\Program Files (x86)\GNU Arm Embedded Toolchain\10 2021.10\bin"
-DFP_DIR=C:/Users/Ben/.mchp_packs/Microchip/SAMD51_DFP/3.8.246
 CMSIS_DIR=C:/Users/Ben/.mchp_packs/ARM/CMSIS/5.8.0
+DFP_DIR=C:/Users/Ben/.mchp_packs/Microchip/SAMD51_DFP/3.8.246

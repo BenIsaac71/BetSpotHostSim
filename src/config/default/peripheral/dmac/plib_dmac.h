@@ -85,10 +85,6 @@ typedef uint8_t DMAC_CRC_BEAT_SIZE;
 // *****************************************************************************
 
 
-    /* DMAC Channel 4 */
-#define  DMAC_CHANNEL_4   (4U)
-    /* DMAC Channel 5 */
-#define  DMAC_CHANNEL_5   (5U)
     /* DMAC Channel 6 */
 #define  DMAC_CHANNEL_6   (6U)
     /* DMAC Channel 7 */

@@ -1,5 +1,6 @@
 #include "interrupts.h"
 #include "bsc_usarts.h"
+#include "bs_protocol.h"
 #include "definitions.h"
 
 //void BSC_DMAC_TXChannelCallback(DMAC_TRANSFER_EVENT event, uintptr_t context);
@@ -13,14 +14,12 @@ void BSC_DMAC_RXChannelCallback(DMAC_TRANSFER_EVENT event, uintptr_t context);
 
 
 // *****************************************************************************
-#define BSC_USART_OBJECT_INIT(SERCOM_NUM) \
-    { \
-        .bsc_usart_id = BSC_USART_SERCOM##SERCOM_NUM##_ID, \
-        .dmac_channel_tx = SERCOM##SERCOM_NUM##_DMAC_TX_CHANNEL, \
-        .dmac_channel_rx = SERCOM##SERCOM_NUM##_DMAC_RX_CHANNEL, \
-        .sercom_regs = SERCOM##SERCOM_NUM##_REGS, \
-        .peripheral_clk_freq = 60000000UL, \
-    }
+#define BSC_USART_OBJECT_INIT(SERCOM_NUM) {0}
+    //     .bsc_usart_id = BSC_USART_SERCOM##SERCOM_NUM##_ID,
+    //     .dmac_channel_tx = SERCOM##SERCOM_NUM##_DMAC_TX_CHANNEL,
+    //     .dmac_channel_rx = SERCOM##SERCOM_NUM##_DMAC_RX_CHANNEL,
+    //     .sercom_regs = SERCOM##SERCOM_NUM##_REGS, 
+    //     .peripheral_clk_freq = 60000000UL, 
 
 static BSC_USART_OBJECT bsc_usart_objs[BSC_USART_SERCOM_MAX] =
 {
@@ -61,8 +60,6 @@ void BSC_USART_SetBank(BSC_USART_BANK bank)
     else
     {
         RE_BANK_B();
-        BANK_SEL_A_Set();
-        BANK_SEL_B_Clear();
         BSC_USART_SET_BANK_ASSIGN(1, BANKB);
         BSC_USART_SET_BANK_ASSIGN(4, BANKB);
         BSC_USART_SET_BANK_ASSIGN(5, BANKB);
@@ -578,7 +575,7 @@ void static __attribute__((used)) BSC_USART_ISR_RX_Handler(BSC_USART_OBJECT *bsc
                 // receive packet length = payload length + meta
                 bsc_usart_obj->rxSize = temp + BS_MESSAGE_META_SIZE;
                 /* Store length byte */
-                ((BS_MESSAGE_BUFFER*)bsc_usart_obj->rxBuffer)->data_len = (uint8_t)temp;
+                ((bs_msg_buf_t*)bsc_usart_obj->rxBuffer)->data_len = (uint8_t)temp;
                 bsc_usart_obj->rxProcessedSize++;
 
                 // Set up the DMAC transfer
@@ -646,22 +643,3 @@ void BSC_USART_SetAddress(BSC_USART_OBJECT *bsc_usart_obj, uint8_t addr)
 {
     bsc_usart_obj->addr = addr;
 }
-
-void __attribute__((used)) SERCOM1_USART_InterruptHandler(void)
-{
-    /* Call the USART interrupt handler */
-    BSC_USART_InterruptHandler(&bsc_usart_objs[BSC_USART_SERCOM1_ID]);
-}
-
-void __attribute__((used)) SERCOM4_USART_InterruptHandler(void)
-{
-    /* Call the USART interrupt handler */
-    BSC_USART_InterruptHandler(&bsc_usart_objs[BSC_USART_SERCOM4_ID]);
-}
-
-void __attribute__((used)) SERCOM5_USART_InterruptHandler(void)
-{
-    /* Call the USART interrupt handler */
-    BSC_USART_InterruptHandler(&bsc_usart_objs[BSC_USART_SERCOM5_ID]);
-}
-

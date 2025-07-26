@@ -1,0 +1,12 @@
+CompileFlags:
+    Add:
+        - -Ic:\users\ben\.eide\tools\gcc_arm\arm-none-eabi\include\newlib-nano
+        - -Ic:\users\ben\.eide\tools\gcc_arm\arm-none-eabi\include\c++\10.2.1
+        - -Ic:\users\ben\.eide\tools\gcc_arm\arm-none-eabi\include\c++\10.2.1\arm-none-eabi\thumb\v7e-m+fp\hard
+        - -Ic:\users\ben\.eide\tools\gcc_arm\arm-none-eabi\include\c++\10.2.1\backward
+        - -Ic:\users\ben\.eide\tools\gcc_arm\lib\gcc\arm-none-eabi\10.2.1\include
+        - -Ic:\users\ben\.eide\tools\gcc_arm\lib\gcc\arm-none-eabi\10.2.1\include-fixed
+        - -Ic:\users\ben\.eide\tools\gcc_arm\arm-none-eabi\include
+    Remove: []
+    CompilationDatabase: ./build/Debug
+    Compiler: C:\Users\Ben\.eide\tools\gcc_arm\bin\arm-none-eabi-g++.exe

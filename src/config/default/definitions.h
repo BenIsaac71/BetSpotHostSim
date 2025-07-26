@@ -14,7 +14,7 @@
 
 //DOM-IGNORE-BEGIN
 /*******************************************************************************
-* Copyright (C) 2018 Microchip Technology Inc. and its subsidiaries.
+* Copyright (C) 2025 Microchip Technology Inc. and its subsidiaries.
 *
 * Subject to your compliance with these terms, you may use Microchip software
 * and any derivatives exclusively with Microchip products. It is your
@@ -49,7 +49,7 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "peripheral/nvmctrl/plib_nvmctrl.h"
-//#include "peripheral/sercom/usart/plib_sercom1_usart.h"
+#include "peripheral/sercom/usart/plib_sercom1_usart.h"
 #include "peripheral/evsys/plib_evsys.h"
 #include "system/command/sys_command.h"
 #include "peripheral/port/plib_port.h"
@@ -59,11 +59,12 @@
 #include "peripheral/cmcc/plib_cmcc.h"
 #include "usb/usb_chapter_9.h"
 #include "usb/usb_device.h"
-//#include "peripheral/sercom/usart/plib_sercom5_usart.h"
-//#include "peripheral/sercom/usart/plib_sercom4_usart.h"
+#include "peripheral/sercom/usart/plib_sercom5_usart.h"
+#include "peripheral/sercom/usart/plib_sercom4_usart.h"
 #include "peripheral/tc/plib_tc0.h"
 #include "usb/usb_device_cdc.h"
 #include "usb/usb_cdc.h"
+#include "driver/usart/drv_usart.h"
 #include "driver/usb/usbfsv1/drv_usbfsv1.h"
 #include "system/console/sys_console.h"
 #include "system/console/src/sys_console_usb_cdc_definitions.h"
@@ -75,8 +76,8 @@
 #include "osal/osal.h"
 #include "system/debug/sys_debug.h"
 #include "app.h"
-#include "master.h"
-#include "slave.h"
+//#include "master.h"
+//#include "slave.h"
 #include "peripheral/bscuarts/bsc_usarts.h"
 
 
@@ -212,6 +213,9 @@ typedef struct
 
     SYS_MODULE_OBJ  usbDevObject0;
 
+    SYS_MODULE_OBJ  drvUsart2;
+    SYS_MODULE_OBJ  drvUsart1;
+    SYS_MODULE_OBJ  drvUsart0;
     SYS_MODULE_OBJ  drvUSBFSV1Object;
 
     SYS_MODULE_OBJ  sysConsole0;

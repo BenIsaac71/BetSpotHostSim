@@ -74,7 +74,7 @@ static  dmac_descriptor_registers_t write_back_section[DMAC_CHANNELS_NUMBER]    
 static  dmac_descriptor_registers_t  descriptor_section[DMAC_CHANNELS_NUMBER]    __ALIGNED(8);
 
 /* DMAC Channels object information structure */
-volatile static DMAC_CH_OBJECT dmacChannelObj[DMAC_CHANNELS_NUMBER];
+static volatile DMAC_CH_OBJECT dmacChannelObj[DMAC_CHANNELS_NUMBER];
 
 // *****************************************************************************
 // *****************************************************************************
@@ -113,27 +113,6 @@ void DMAC_Initialize( void )
 
 
 
-   /***************** Configure DMA channel 4 ********************/
-   DMAC_REGS->CHANNEL[4].DMAC_CHCTRLA = DMAC_CHCTRLA_TRIGACT(2U) | DMAC_CHCTRLA_TRIGSRC(7U) | DMAC_CHCTRLA_THRESHOLD(0U) | DMAC_CHCTRLA_BURSTLEN(0U) ;
-
-   descriptor_section[4].DMAC_BTCTRL = DMAC_BTCTRL_BLOCKACT_INT | DMAC_BTCTRL_BEATSIZE_BYTE | DMAC_BTCTRL_VALID_Msk | DMAC_BTCTRL_SRCINC_Msk ;
-
-   DMAC_REGS->CHANNEL[4].DMAC_CHPRILVL = DMAC_CHPRILVL_PRILVL(0U);
-
-   dmacChannelObj[4].inUse = true;
-
-
-
-   /***************** Configure DMA channel 5 ********************/
-   DMAC_REGS->CHANNEL[5].DMAC_CHCTRLA = DMAC_CHCTRLA_TRIGACT(2U) | DMAC_CHCTRLA_TRIGSRC(6U) | DMAC_CHCTRLA_THRESHOLD(0U) | DMAC_CHCTRLA_BURSTLEN(0U) ;
-
-   descriptor_section[5].DMAC_BTCTRL = DMAC_BTCTRL_BLOCKACT_INT | DMAC_BTCTRL_BEATSIZE_BYTE | DMAC_BTCTRL_VALID_Msk | DMAC_BTCTRL_DSTINC_Msk ;
-
-   DMAC_REGS->CHANNEL[5].DMAC_CHPRILVL = DMAC_CHPRILVL_PRILVL(0U);
-
-   dmacChannelObj[5].inUse = true;
-
-   DMAC_REGS->CHANNEL[5].DMAC_CHINTENSET = (DMAC_CHINTENSET_TERR_Msk | DMAC_CHINTENSET_TCMPL_Msk);
 
 
    /***************** Configure DMA channel 6 ********************/

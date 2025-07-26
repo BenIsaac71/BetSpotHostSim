@@ -33,9 +33,9 @@ Pin Number,Pin ID,Custom Name,Function,Mode, Direction,Latch,Pull Up,Pull Down,D
 38,PA19,SERCOM1_RX,SERCOM1_PAD3,Digital,High Impedance,n/a,No,No,NORMAL
 39,PB16,LED_RED,GPIO,Digital,Out,High,,,NORMAL
 40,PB17,LED_GREEN,GPIO,Digital,Out,High,,,NORMAL
-41,PA20,SERCOM1_TE_B,GPIO,Digital,In/Out,Low,,,NORMAL
-42,PA21,SERCOM5_TE_B,GPIO,Digital,In/Out,Low,,,NORMAL
-43,PA22,SERCOM4_TE_B,GPIO,Digital,In/Out,Low,,,NORMAL
+41,PA20,SERCOM1_TE_B,GPIO,Digital,Out,Low,,,NORMAL
+42,PA21,SERCOM5_TE_B,GPIO,Digital,Out,Low,,,NORMAL
+43,PA22,SERCOM4_TE_B,GPIO,Digital,Out,Low,,,NORMAL
 44,PA23,USB_VBUS_SENSE,GPIO,Digital,In,n/a,No,Yes,NORMAL
 45,PA24,USB_DM,USB_DM,Digital,High Impedance,n/a,No,No,NORMAL
 46,PA25,USB_DP,USB_DP,Digital,High Impedance,n/a,No,No,NORMAL
