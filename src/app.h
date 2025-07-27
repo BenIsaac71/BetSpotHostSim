@@ -3,7 +3,7 @@
 
 // *****************************************************************************
 #include "definitions.h"
-#include "bsc_usarts.h"
+#include "bs_uarts.h"
 
 #ifdef __cplusplus  // Provide C++ Compatibility
 extern "C" {

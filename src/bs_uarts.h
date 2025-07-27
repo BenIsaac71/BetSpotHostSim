@@ -76,6 +76,9 @@ void BS_UART_PrintMessage(bs_msg_buf_t *p_msg);
 void BS_UART_BeginReading(bs_uart_t *p_bs_uart);
 void BS_UART_BlockWriteComplete(bs_uart_t *p_bs_uart);
 
+void BS_USART_TE_Clear(BS_USART_BANK bank, uint8_t index);
+void BS_USART_TE_Set(BS_USART_BANK bank, uint8_t index);
+
 extern bs_uart_t bs_usart_objs[BS_UART_MAX];
 #define MASTER_BS_UART &bs_usart_objs[BS_UART_USART2_ID]
 #define SLAVE_BS_UART &bs_usart_objs[BS_UART_USART3_ID]

@@ -1,4 +1,5 @@
 #include "app.h"
+#include "bs_uarts.h"
 #include "definitions.h"
 #include "bs_protocol.h"
 #include "bs_uarts.h"
@@ -15,7 +16,7 @@ QueueHandle_t master_response_queueHandle;
 
 // USART handle declarations with clear SERCOM mapping
 DRV_HANDLE usart0Handle = DRV_HANDLE_INVALID; // Maps to SERCOM1
-DRV_HANDLE usart1Handle = DRV_HANDLE_INVALID; // Maps to SERCOM4  
+DRV_HANDLE usart1Handle = DRV_HANDLE_INVALID; // Maps to SERCOM4
 DRV_HANDLE usart2Handle = DRV_HANDLE_INVALID; // Maps to SERCOM5
 
 // *****************************************************************************
@@ -212,31 +213,42 @@ static void APP_State_Service_Tasks(void)
     }
 }
 
-void BS_TE_SET_USART1_BANKA(void);
-void BS_TE_CLR_USART1_BANKA(void);
+// Add to your globals
+SemaphoreHandle_t uartBusMutex;
 
-void BS_TE_SET_USART4_BANKA(void);
-void BS_TE_CLR_USART4_BANKA(void);
-
-void BS_TE_SET_USART5_BANKA(void);
-void BS_TE_CLR_USART5_BANKA(void);
+void usartEventHandler(DRV_USART_BUFFER_EVENT event, DRV_USART_BUFFER_HANDLE bufferHandle, uintptr_t context)
+{
+    switch (event)
+    {
+    case DRV_USART_BUFFER_EVENT_COMPLETE:
+        // Wait for transmission complete, then clear TE and release bus
+        BS_USART_TE_Clear(BS_USART_BANK_A, context);
+        xSemaphoreGive(uartBusMutex); // Release bus for next transmission
+        break;
+    case DRV_USART_BUFFER_EVENT_ERROR:
+        BS_USART_TE_Clear(BS_USART_BANK_A, context);
+        xSemaphoreGive(uartBusMutex); // Release on error too
+        break;
+    default:
+        break;
+    }
+}
 
 // *****************************************************************************
 void APP_Initialize(void)
 {
-    // Create dynamic queues (only once!)
-    master_message_queueHandle = xQueueCreate(2, sizeof(bs_multicast_set_messages_t));
-    master_response_queueHandle = xQueueCreate(2, sizeof(bs_multicast_get_messages_t));
+    // Create mutex for bus arbitration
+    uartBusMutex = xSemaphoreCreateMutex();
+    
+    // Open USART drivers first
+    usart0Handle = DRV_USART_Open(DRV_USART_INDEX_0, DRV_IO_INTENT_READWRITE);
+    usart1Handle = DRV_USART_Open(DRV_USART_INDEX_1, DRV_IO_INTENT_READWRITE);
+    usart2Handle = DRV_USART_Open(DRV_USART_INDEX_2, DRV_IO_INTENT_READWRITE);
 
-    // Open USART drivers (handle index → SERCOM mapping)
-    usart0Handle = DRV_USART_Open(DRV_USART_INDEX_0, DRV_IO_INTENT_READWRITE); // SERCOM1
-    DRV_USART_TEControlSet(usart0Handle, BS_TE_SET_USART1_BANKA, BS_TE_CLR_USART1_BANKA);
-
-    usart1Handle = DRV_USART_Open(DRV_USART_INDEX_1, DRV_IO_INTENT_READWRITE); // SERCOM4
-    DRV_USART_TEControlSet(usart1Handle, BS_TE_SET_USART4_BANKA, BS_TE_CLR_USART4_BANKA);
-
-    usart2Handle = DRV_USART_Open(DRV_USART_INDEX_2, DRV_IO_INTENT_READWRITE); // SERCOM5
-    DRV_USART_TEControlSet(usart2Handle, BS_TE_SET_USART5_BANKA, BS_TE_CLR_USART5_BANKA);
+    // Set up callbacks for async operation
+    DRV_USART_BufferEventHandlerSet(usart0Handle, usartEventHandler, 0);
+    DRV_USART_BufferEventHandlerSet(usart1Handle, usartEventHandler, 1);
+    DRV_USART_BufferEventHandlerSet(usart2Handle, usartEventHandler, 2);
 
     TC0_TimerStart();
     SYS_CMD_ADDGRP(comm_cmds, sizeof(comm_cmds) / sizeof(SYS_CMD_DESCRIPTOR), "bsc", ": Bet Spot Controller protocol commands");
@@ -244,36 +256,54 @@ void APP_Initialize(void)
     appData.state = APP_STATE_INIT;
 }
 
+
 // Improved USART send function with error checking
 void usart_send_string(DRV_HANDLE handle, const char *message)
 {
+    DRV_USART_BUFFER_HANDLE bufferHandle;
+
     if (handle == DRV_HANDLE_INVALID) {
         printu("USART handle is invalid!\n");
         return;
     }
-   
-    size_t bytesToWrite = strlen(message);
-    // Use the blocking write with bytes written parameter
-    if (DRV_USART_WriteBuffer(handle, (void *)message, bytesToWrite) == false)
+
+    // Take bus mutex before transmitting
+    if (xSemaphoreTake(uartBusMutex, pdMS_TO_TICKS(1000)) == pdTRUE)
     {
-        printu("USART write failed!\n");
+        uint8_t drvIndex = (uint8_t)((handle & DRV_USART_INSTANCE_MASK) >> 8);
+        
+        // Set TE before sending
+        BS_USART_TE_Set(BS_USART_BANK_A, drvIndex);
+        
+        size_t bytesToWrite = strlen(message);
+        DRV_USART_WriteBufferAdd(handle, (void *)message, bytesToWrite, &bufferHandle);
+        
+        if (bufferHandle == DRV_USART_BUFFER_HANDLE_INVALID) {
+            printu("USART write failed!\n");
+            BS_USART_TE_Clear(BS_USART_BANK_A, drvIndex);
+            xSemaphoreGive(uartBusMutex); // Release on failure
+        }
+        // Note: Don't release mutex here - release in callback after TX complete
+    }
+    else
+    {
+        printu("Bus busy - couldn't acquire mutex!\n");
     }
 }
 
 static void APP_State_Service_Tasks_Test(void)
 {
-    TP0_Toggle();
-    SERCOM1_TE_A_Toggle();
-    
-    // Clear messaging about which SERCOM each handle controls
-    usart_send_string(usart0Handle, "Hello from SERCOM1 via usart0Handle!\r\n");
-    
-    usart_send_string(usart1Handle, "Hello from SERCOM4 via usart1Handle!\r\n");
+    TP0_Set();
 
+    usart_send_string(usart0Handle, "Hello from SERCOM1 via usart0Handle!\r\n");
+    usart_send_string(usart1Handle, "Hello from SERCOM4 via usart1Handle!\r\n");
     usart_send_string(usart2Handle, "Hello from SERCOM5 via usart2Handle!\r\n");
-    
-    vTaskDelay(pdMS_TO_TICKS(1)); // 1 second delay
+
+    TP0_Clear();
+
+//    vTaskDelay(pdMS_TO_TICKS(50));
 }
+
 
 // *****************************************************************************
 void APP_Tasks(void)

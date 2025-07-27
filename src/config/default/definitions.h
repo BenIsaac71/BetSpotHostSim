@@ -72,13 +72,11 @@
 #include "task.h"
 #include "system/int/sys_int.h"
 #include "system/cache/sys_cache.h"
+#include "system/dma/sys_dma.h"
 #include "system/reset/sys_reset.h"
 #include "osal/osal.h"
 #include "system/debug/sys_debug.h"
 #include "app.h"
-//#include "master.h"
-//#include "slave.h"
-#include "peripheral/bscuarts/bsc_usarts.h"
 
 
 

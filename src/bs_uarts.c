@@ -17,18 +17,70 @@
 bs_msg_buf_t tx_msg_buf_master = {0};
 bs_msg_buf_t rx_msg_buf_slave = {0};
 
-// *****************************************************************************
-// TE functions for SERCOM_USART#BANKA\B
-// *****************************************************************************
 #define BS_USART_TE_funcs(SERCOM_NUM) \
-    void BS_TE_SET_USART##SERCOM_NUM##_BANKA(void) { SERCOM##SERCOM_NUM##_TE_A_Set(); } \
-    void BS_TE_CLR_USART##SERCOM_NUM##_BANKA(void) { SERCOM##SERCOM_NUM##_TE_A_Clear(); } \
-    void BS_TE_SET_USART##SERCOM_NUM##_BANKB(void) { SERCOM##SERCOM_NUM##_TE_B_Set(); } \
-    void BS_TE_CLR_USART##SERCOM_NUM##_BANKB(void) { SERCOM##SERCOM_NUM##_TE_B_Clear(); }
+    static void BS_TE_SET_USART##SERCOM_NUM##_BANKA(void) { SERCOM##SERCOM_NUM##_TE_A_Set(); } \
+    static void BS_TE_CLR_USART##SERCOM_NUM##_BANKA(void) {while (!SERCOM##SERCOM_NUM##_USART_TransmitComplete());SERCOM##SERCOM_NUM##_TE_A_Clear(); } \
+    static void BS_TE_SET_USART##SERCOM_NUM##_BANKB(void) { SERCOM##SERCOM_NUM##_TE_B_Set(); } \
+    static void BS_TE_CLR_USART##SERCOM_NUM##_BANKB(void) {while (!SERCOM##SERCOM_NUM##_USART_TransmitComplete());SERCOM##SERCOM_NUM##_TE_B_Clear(); }
 
 BS_USART_TE_funcs(1);
 BS_USART_TE_funcs(4);
 BS_USART_TE_funcs(5);
+
+
+typedef struct
+{
+    void (*teSetFunction)(void);
+    void (*teClearFunction)(void);
+} DRV_USART_TE_CONTROL;
+
+static DRV_USART_TE_CONTROL gDrvUSARTTEControl[BS_USART_BANK_MAX][DRV_USART_INSTANCES_NUMBER] =
+{
+    [BS_USART_BANK_A] = {
+        [DRV_USART_INDEX_0] = {
+            BS_TE_SET_USART1_BANKA,
+            BS_TE_CLR_USART1_BANKA
+        },
+        [DRV_USART_INDEX_1] = {
+            BS_TE_SET_USART4_BANKA,
+            BS_TE_CLR_USART4_BANKA
+        },
+        [DRV_USART_INDEX_2] = {
+            BS_TE_SET_USART5_BANKA,
+            BS_TE_CLR_USART5_BANKA
+        }
+    },
+    [BS_USART_BANK_B] = {
+        [DRV_USART_INDEX_0] = {
+            BS_TE_SET_USART1_BANKB,
+            BS_TE_CLR_USART1_BANKB
+        },
+        [DRV_USART_INDEX_1] = {
+            BS_TE_SET_USART4_BANKB,
+            BS_TE_CLR_USART4_BANKB
+        },
+        [DRV_USART_INDEX_2] = {
+            BS_TE_SET_USART5_BANKB,
+            BS_TE_CLR_USART5_BANKB
+        }
+    }
+};
+// *****************************************************************************
+void BS_USART_TE_Set(BS_USART_BANK bank, uint8_t index)
+{
+    if (bank < BS_USART_BANK_MAX && index < DRV_USART_INSTANCES_NUMBER)
+    {
+        gDrvUSARTTEControl[bank][index].teSetFunction();
+    }
+}
+
+void BS_USART_TE_Clear(BS_USART_BANK bank, uint8_t index)
+{
+    if (bank < BS_USART_BANK_MAX && index < DRV_USART_INSTANCES_NUMBER)
+    {
+        gDrvUSARTTEControl[bank][index].teClearFunction();
+    }
+}
 
 // *****************************************************************************
 // BSC USART object initialization
@@ -38,8 +90,8 @@ bs_uart_t bs_usart_objs[BS_UART_MAX] =
         .addr = MASTER_ADDRESS,
         .bs_usart_id = BS_UART_USART1_ID,
         //.huart = &huart2,
-        .te_set = {BS_TE_SET_USART1_BANKA, BS_TE_SET_USART1_BANKB},
-        .te_clr = {BS_TE_CLR_USART1_BANKA, BS_TE_CLR_USART1_BANKB},
+        // .te_set = {BS_TE_SET_USART1_BANKA, BS_TE_SET_USART1_BANKB},
+        // .te_clr = {BS_TE_CLR_USART1_BANKA, BS_TE_CLR_USART1_BANKB},
         .p_msg_buf = &tx_msg_buf_master,
         //.semaphore_handle = &bs_usart2CountingSemHandle,  // Add this
     },
@@ -47,8 +99,8 @@ bs_uart_t bs_usart_objs[BS_UART_MAX] =
         .addr = SLAVE_ADDRESS,
         .bs_usart_id = BS_UART_USART4_ID,
         //.huart = &huart3,
-        .te_set = {BS_TE_SET_USART4_BANKA, BS_TE_SET_USART4_BANKB},
-        .te_clr = {BS_TE_CLR_USART4_BANKA, BS_TE_CLR_USART4_BANKB},
+        // .te_set = {BS_TE_SET_USART4_BANKA, BS_TE_SET_USART4_BANKB},
+        // .te_clr = {BS_TE_CLR_USART4_BANKA, BS_TE_CLR_USART4_BANKB},
         .p_msg_buf = &rx_msg_buf_slave,
         //.semaphore_handle = &bs_usart3CountingSemHandle,  // Add this
     },
@@ -56,29 +108,29 @@ bs_uart_t bs_usart_objs[BS_UART_MAX] =
         .addr = SLAVE_ADDRESS,
         .bs_usart_id = BS_UART_USART5_ID,
         //.huart = &huart3,
-        .te_set = {BS_TE_SET_USART5_BANKA, BS_TE_SET_USART5_BANKB},
-        .te_clr = {BS_TE_CLR_USART5_BANKA, BS_TE_CLR_USART5_BANKB},
+        // .te_set = {BS_TE_SET_USART5_BANKA, BS_TE_SET_USART5_BANKB},
+        // .te_clr = {BS_TE_CLR_USART5_BANKA, BS_TE_CLR_USART5_BANKB},
         .p_msg_buf = &rx_msg_buf_slave,
         //.semaphore_handle = &bs_usart3CountingSemHandle,  // Add this
     }
 
 };
 
-static BSC_USART_BANK  current_bank = BSC_USART_BANK_A;
+static BS_USART_BANK  current_bank = BS_USART_BANK_A;
 
-void BS_USART_SetBank(BSC_USART_BANK bank)
+void BS_USART_SetBank(BS_USART_BANK bank)
 {
-    if (bank == BSC_USART_BANK_A)
+    if (bank == BS_USART_BANK_A)
     {
         BANK_SEL_A_Clear();
         BANK_SEL_B_Set();
-        current_bank = BSC_USART_BANK_A;
+        current_bank = BS_USART_BANK_A;
     }
     else
     {
         BANK_SEL_A_Set();
         BANK_SEL_B_Clear();
-        current_bank = BSC_USART_BANK_B;
+        current_bank = BS_USART_BANK_B;
     }
 }
 
@@ -270,7 +322,7 @@ void BS_UART_BeginReading(bs_uart_t *p_bs_uart)
 // one UART byte time at 1Mbaud
 void bs_delay_one_byte_time(void)
 {
-   // Assuming 120MHz CPU clock (adjust for your actual clock speed)
+    // Assuming 120MHz CPU clock (adjust for your actual clock speed)
     volatile uint32_t cycles = 100; // 120 cycles per microsecond at 120MHz
 
     while (cycles--)
