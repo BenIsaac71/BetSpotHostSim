@@ -1,15 +1,18 @@
-#include "definitions.h"
+#include "bs_uarts.h"
 #include "app.h"
 #include "bs_protocol.h"
-#include "bs_uarts.h"
+#include "cmsis_gcc.h"
+#include "definitions.h"
+#include "driver/driver_common.h"
+#include "driver/usart/drv_usart.h"
+#include "port/plib_port.h"
+#include "samd51j19a.h"
+#include "stdbool.h"
 
 // *****************************************************************************
-// extern CRC_HandleTypeDef hcrc;
-// extern UART_HandleTypeDef huart2;
-// extern UART_HandleTypeDef huart3;
-// extern osSemaphoreId_t bs_usart2CountingSemHandle;
-// extern osSemaphoreId_t bs_usart3CountingSemHandle;
-
+void BS_SERCOM1_USART_Write();
+void BS_SERCOM4_USART_Write();
+void BS_SERCOM5_USART_Write();
 
 // *****************************************************************************
 // Message buffer and FIFO definitions
@@ -17,106 +20,40 @@
 bs_msg_buf_t tx_msg_buf_master = {0};
 bs_msg_buf_t rx_msg_buf_slave = {0};
 
-#define BS_USART_TE_funcs(SERCOM_NUM) \
-    static void BS_TE_SET_USART##SERCOM_NUM##_BANKA(void) { SERCOM##SERCOM_NUM##_TE_A_Set(); } \
-    static void BS_TE_CLR_USART##SERCOM_NUM##_BANKA(void) {while (!SERCOM##SERCOM_NUM##_USART_TransmitComplete());SERCOM##SERCOM_NUM##_TE_A_Clear(); } \
-    static void BS_TE_SET_USART##SERCOM_NUM##_BANKB(void) { SERCOM##SERCOM_NUM##_TE_B_Set(); } \
-    static void BS_TE_CLR_USART##SERCOM_NUM##_BANKB(void) {while (!SERCOM##SERCOM_NUM##_USART_TransmitComplete());SERCOM##SERCOM_NUM##_TE_B_Clear(); }
-
-BS_USART_TE_funcs(1);
-BS_USART_TE_funcs(4);
-BS_USART_TE_funcs(5);
-
-
 typedef struct
 {
     void (*teSetFunction)(void);
     void (*teClearFunction)(void);
 } DRV_USART_TE_CONTROL;
 
-static DRV_USART_TE_CONTROL gDrvUSARTTEControl[BS_USART_BANK_MAX][DRV_USART_INSTANCES_NUMBER] =
-{
-    [BS_USART_BANK_A] = {
-        [DRV_USART_INDEX_0] = {
-            BS_TE_SET_USART1_BANKA,
-            BS_TE_CLR_USART1_BANKA
-        },
-        [DRV_USART_INDEX_1] = {
-            BS_TE_SET_USART4_BANKA,
-            BS_TE_CLR_USART4_BANKA
-        },
-        [DRV_USART_INDEX_2] = {
-            BS_TE_SET_USART5_BANKA,
-            BS_TE_CLR_USART5_BANKA
-        }
-    },
-    [BS_USART_BANK_B] = {
-        [DRV_USART_INDEX_0] = {
-            BS_TE_SET_USART1_BANKB,
-            BS_TE_CLR_USART1_BANKB
-        },
-        [DRV_USART_INDEX_1] = {
-            BS_TE_SET_USART4_BANKB,
-            BS_TE_CLR_USART4_BANKB
-        },
-        [DRV_USART_INDEX_2] = {
-            BS_TE_SET_USART5_BANKB,
-            BS_TE_CLR_USART5_BANKB
-        }
-    }
-};
-// *****************************************************************************
-void BS_USART_TE_Set(BS_USART_BANK bank, uint8_t index)
-{
-    if (bank < BS_USART_BANK_MAX && index < DRV_USART_INSTANCES_NUMBER)
-    {
-        gDrvUSARTTEControl[bank][index].teSetFunction();
-    }
-}
-
-void BS_USART_TE_Clear(BS_USART_BANK bank, uint8_t index)
-{
-    if (bank < BS_USART_BANK_MAX && index < DRV_USART_INSTANCES_NUMBER)
-    {
-        gDrvUSARTTEControl[bank][index].teClearFunction();
-    }
-}
-
 // *****************************************************************************
 // BSC USART object initialization
-bs_uart_t bs_usart_objs[BS_UART_MAX] =
-{
+bs_uart_t bs_usart_objs[BS_UART_MAX] = {
     {
         .addr = MASTER_ADDRESS,
         .bs_usart_id = BS_UART_USART1_ID,
-        //.huart = &huart2,
-        // .te_set = {BS_TE_SET_USART1_BANKA, BS_TE_SET_USART1_BANKB},
-        // .te_clr = {BS_TE_CLR_USART1_BANKA, BS_TE_CLR_USART1_BANKB},
+        .te_pins = {SERCOM1_TE_A_PIN, SERCOM1_TE_B_PIN},
+        .transmit_complete_fn = SERCOM1_USART_TransmitComplete,
         .p_msg_buf = &tx_msg_buf_master,
-        //.semaphore_handle = &bs_usart2CountingSemHandle,  // Add this
     },
     {
         .addr = SLAVE_ADDRESS,
         .bs_usart_id = BS_UART_USART4_ID,
-        //.huart = &huart3,
-        // .te_set = {BS_TE_SET_USART4_BANKA, BS_TE_SET_USART4_BANKB},
-        // .te_clr = {BS_TE_CLR_USART4_BANKA, BS_TE_CLR_USART4_BANKB},
+        .te_pins = {SERCOM4_TE_A_PIN, SERCOM4_TE_B_PIN},
+        .transmit_complete_fn = SERCOM4_USART_TransmitComplete,
         .p_msg_buf = &rx_msg_buf_slave,
-        //.semaphore_handle = &bs_usart3CountingSemHandle,  // Add this
     },
     {
-        .addr = SLAVE_ADDRESS,
+        .addr = SLAVE_ADDRESS + 1,
         .bs_usart_id = BS_UART_USART5_ID,
-        //.huart = &huart3,
-        // .te_set = {BS_TE_SET_USART5_BANKA, BS_TE_SET_USART5_BANKB},
-        // .te_clr = {BS_TE_CLR_USART5_BANKA, BS_TE_CLR_USART5_BANKB},
+        .te_pins = {SERCOM5_TE_A_PIN, SERCOM5_TE_B_PIN},
+        .transmit_complete_fn = SERCOM5_USART_TransmitComplete,
         .p_msg_buf = &rx_msg_buf_slave,
-        //.semaphore_handle = &bs_usart3CountingSemHandle,  // Add this
     }
 
 };
 
-static BS_USART_BANK  current_bank = BS_USART_BANK_A;
+static BS_USART_BANK current_bank = BS_USART_BANK_A;
 
 void BS_USART_SetBank(BS_USART_BANK bank)
 {
@@ -135,6 +72,37 @@ void BS_USART_SetBank(BS_USART_BANK bank)
 }
 
 // *****************************************************************************
+// Replace the complex TE functions with simple inline calls
+static inline void BS_USART_TE_Set(bs_uart_t *p_bs_uart)
+{
+    if (p_bs_uart != NULL)
+    {
+        PORT_PinSet(p_bs_uart->te_pins[current_bank]);
+    }
+}
+
+static inline void BS_USART_TE_Clear(bs_uart_t *p_bs_uart)
+{
+    if (p_bs_uart->bs_usart_id == BS_UART_USART1_ID)
+    {
+        return;
+    }
+    int counter = 100; //~ > 1 usart frame
+    if (p_bs_uart != NULL)
+    {
+        while (!p_bs_uart->transmit_complete_fn())
+        {
+            if (--counter == 0)
+            {
+                // Timeout occurred
+                break;
+            }
+        }
+        PORT_PinClear(p_bs_uart->te_pins[current_bank]);
+    }
+}
+
+// *****************************************************************************
 // Function to get the BSC USART object by ID
 inline bs_uart_t *BS_UART_GetObject(BS_UART_ID usart_id)
 {
@@ -142,55 +110,68 @@ inline bs_uart_t *BS_UART_GetObject(BS_UART_ID usart_id)
     {
         return &bs_usart_objs[usart_id];
     }
-    configASSERT(0);  // Invalid ID
+    configASSERT(0); // Invalid ID
     return NULL;
 }
-
-// // *****************************************************************************
-// static inline bs_uart_t *GetBSUartByInstance(USART_TypeDef *instance)
-// {
-//     // Compile-time switch - compiler will optimize to jump table or if/else
-//     switch ((uint32_t)instance)
-//     {
-//     case (uint32_t)USART2:
-//         return &bs_usart_objs[BS_UART_USART2_ID];
-//     case (uint32_t)USART3:
-//         return &bs_usart_objs[BS_UART_USART3_ID];
-//     default:
-//         configASSERT(0);
-//         return NULL;  // Invalid instance
-//     }
-// }
-
 // *****************************************************************************
 // Private CRC calculation functions
-uint32_t CRC_CalculateBytes(uint8_t *p_data, uint32_t length)
+
+static void CRC_Initialize(void)
 {
-    uint32_t temp = 0;
+    PAC_PeripheralProtectSetup(PAC_PERIPHERAL_DSU, PAC_PROTECTION_CLEAR);
+}
 
-//     // Reset CRC
-//     __HAL_CRC_DR_RESET(&hcrc);
+bool CRC_SW(const uint8_t *data, size_t length, uint32_t seed, uint32_t *crc)
+{
+    if (!crc)
+        return false;
+    uint32_t val = seed;
+    for (size_t i = 0; i < length; i++)
+    {
+        val ^= data[i];
+        for (int b = 0; b < 8; b++)
+            val = (val >> 1) ^ (0xEDB88320 & -(val & 1));
+    }
+    *crc = val;
+    return true;
+}
 
-//     // Feed bytes one by one (hardware will handle the 32-bit conversion)
-//     for (uint32_t i = 0; i < length; i++)
-//     {
-//         // Write byte to CRC data register
-//         *((volatile uint8_t *)&hcrc.Instance->DR) = p_data[i];
-//     }
+// Data must be uint32_t aligned
+bool CRC_HW(const uint8_t *data, size_t length, uint32_t seed, uint32_t *crc)
+{
+    if (!crc || !data)
+        return false;
+    uint32_t val = seed;
+    size_t aligned_len = length & ~3; // Largest multiple of 4 <= length
 
-//     // Read final CRC value
-//     temp = hcrc.Instance->DR;
+    // DSU for aligned head
+    if (aligned_len > 0)
+    {
+        if (!DSU_CRCCalculate((uint32_t)data, aligned_len, val, &val))
+            return false;
+    }
 
-    return temp;
+    // SW for tail
+    for (size_t i = aligned_len; i < length; i++)
+    {
+        val ^= data[i];
+        for (int b = 0; b < 8; b++)
+            val = (val >> 1) ^ (0xEDB88320 & -(val & 1));
+    }
+
+    *crc = val;
+    return true;
 }
 
 static uint32_t MessageCalculateCRC(bs_msg_buf_t *p_msg)
 {
-    // Calculate CRC on everything EXCEPT the CRC field
-    // This includes: STX, data_len, to_addr, from_addr, op, data[0..data_len-1]
+    uint32_t crc = 0;
+    // Calculate CRC on everything EXCEPT the CRC field This includes: STX,
+    // data_len, to_addr, from_addr, op,data[0..data_len-1]
     uint32_t crc_length = BS_MESSAGE_CRC_LEN(p_msg->data_len);
 
-    return CRC_CalculateBytes((uint8_t *)p_msg, crc_length);
+    CRC_HW((uint8_t *)p_msg, crc_length, 0xFFFFFFFF, &crc);
+    return crc;
 }
 
 static void MessageSetCRC(bs_msg_buf_t *p_msg)
@@ -223,7 +204,8 @@ void BS_UART_AdvanceRxPacket(bs_uart_t *p_bs_uart)
 }
 
 // *****************************************************************************
-bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_packet, BS_OP_t expected_op, uint32_t timeout_ms)
+bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_packet,
+                          BS_OP_t expected_op, uint32_t timeout_ms)
 {
     // Add NULL pointer protection (optional but good practice)
     if (!p_bs_uart || !pp_packet)
@@ -237,8 +219,10 @@ bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_packet, BS_OP_
         // Got data - get the buffer at read index
         bs_msg_buf_t *packet_ptr = &p_bs_uart->buffers[p_bs_uart->read_index];
 
-        // Check operation match and CRC (order optimized by &&)
-        if ((expected_op == BS_OP_ANY || packet_ptr->op == expected_op) && MessageVerifyCRC(packet_ptr))
+        // Check operation match and CRC (order optimized by
+        // &&)
+        if ((expected_op == BS_OP_ANY || packet_ptr->op == expected_op) &&
+            MessageVerifyCRC(packet_ptr))
         {
             // Found matching packet and CRC is valid
             *pp_packet = packet_ptr;
@@ -251,7 +235,8 @@ bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_packet, BS_OP_
         }
     }
 
-    // Any failure: timeout, bad CRC, wrong operation = return NULL
+    // Any failure: timeout, bad CRC, wrong operation =
+    // return NULL
     *pp_packet = NULL;
     return false;
 }
@@ -272,86 +257,55 @@ void BS_UART_BeginReading(bs_uart_t *p_bs_uart)
 
     // Get first write buffer and start DMA
     bs_msg_buf_t *first_buffer = GetNextWriteBuffer(p_bs_uart);
-    p_bs_uart->current_dma_buffer = first_buffer;  // ← CHANGE THIS LINE
-
-    //HAL_UARTEx_ReceiveToIdle_DMA(p_bs_uart->huart, (uint8_t *)first_buffer, sizeof(bs_msg_buf_t));
-
+    DRV_USART_ReadBufferAdd(p_bs_uart->huart, first_buffer,
+                            sizeof(bs_msg_buf_t), &p_bs_uart->rxBufferHandle);
+    // HAL_UARTEx_ReceiveToIdle_DMA(p_bs_uart->huart, (uint8_t *)first_buffer,
+    // sizeof(bs_msg_buf_t));
 }
-
-// // *****************************************************************************
-// void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
-// {
-//     bs_uart_t *p_bs_uart = GetBSUartByInstance(huart->Instance);
-
-//     switch (huart->RxEventType)
-//     {
-//     case 0://HAL_UART_RXEVENT_TC:
-//     case 1://HAL_UART_RXEVENT_IDLE:
-//     {
-//         // Get buffer that DMA was writing to
-//         bs_msg_buf_t *received_buffer = p_bs_uart->current_dma_buffer;  // ← CHANGE THIS LINE
-
-//         // Validate packet
-//         if (received_buffer &&
-//                 received_buffer->stx == BS_MESSAGE_STX &&
-//                 (received_buffer->to_addr == p_bs_uart->addr || received_buffer->to_addr == GLOBAL_ADDRESS) &&
-//                 Size == BS_MESSAGE_LEN(received_buffer->data_len))
-//         {
-//             // Valid packet - increment data semaphore count
-//             if (xSemaphoreGive(p_bs_uart->data_semaphore) != pdTRUE)
-//             {
-//                 // Semaphore overflow - too many packets, app is too slow
-//                 printu("UART%d: Data overflow - app too slow!\n", p_bs_uart->bs_usart_id + 2);
-//             }
-//         }
-//         else
-//         {
-//             // Invalid packet - don't increment semaphore, effectively discarding it
-//         }
-
-//         // Get next write buffer for DMA
-//         bs_msg_buf_t *next_buffer = GetNextWriteBuffer(p_bs_uart);
-//         p_bs_uart->current_dma_buffer = next_buffer;
-//         HAL_UARTEx_ReceiveToIdle_DMA(huart, (uint8_t *)next_buffer, sizeof(bs_msg_buf_t));
-//     }
-//     break;
-//     }
-// }
 
 // *****************************************************************************
 // one UART byte time at 1Mbaud
 void bs_delay_one_byte_time(void)
 {
-    // Assuming 120MHz CPU clock (adjust for your actual clock speed)
-    volatile uint32_t cycles = 100; // 120 cycles per microsecond at 120MHz
+    volatile uint32_t cycles = 100;
 
     while (cycles--)
     {
-        __NOP(); // No operation - one cycle
+        __NOP();
     }
 }
-
 
 // *****************************************************************************
 // Send message function
 void BS_UART_SendMessage(bs_uart_t *p_bs_uart)
 {
-    //UART_HandleTypeDef *huart = p_bs_uart->huart;
     bs_msg_buf_t *tx_buffer = p_bs_uart->p_msg_buf;
 
-    // Set TE pin before sending
-    p_bs_uart->te_set[current_bank]();
+    BS_USART_TE_Set(p_bs_uart);
+    if (p_bs_uart->bs_usart_id == BS_UART_USART1_ID)
+    {
+        BS_SERCOM1_USART_Write();
+    }
+    else if (p_bs_uart->bs_usart_id == BS_UART_USART4_ID)
+    {
+        BS_SERCOM4_USART_Write();
+    }
+    else if (p_bs_uart->bs_usart_id == BS_UART_USART5_ID)
+    {
+        BS_SERCOM5_USART_Write();
+    }
 
-    // Set CRC using proper helper function
     MessageSetCRC(tx_buffer);
+    uint32_t actual_length = BS_MESSAGE_LEN(tx_buffer->data_len);
 
-    // Send the actual message length
-    //uint32_t actual_length = BS_MESSAGE_LEN(tx_buffer->data_len);
-    //HAL_UART_Transmit_DMA(huart, (uint8_t *)tx_buffer, actual_length);
+    // Store the TX buffer handle for event handler comparison
+    DRV_USART_WriteBufferAdd(p_bs_uart->huart, (void *)tx_buffer, actual_length,
+                             &p_bs_uart->txBufferHandle);
 }
 
 // *****************************************************************************
-void BS_UART_BuildMessage(bs_msg_buf_t *p_msg, BS_OP_t op, uint8_t to_addr, uint8_t from_addr, uint8_t *data, uint8_t data_len)
+void BS_UART_BuildMessage(bs_msg_buf_t *p_msg, BS_OP_t op, uint8_t to_addr,
+                          uint8_t from_addr, uint8_t *data, uint8_t data_len)
 {
     p_msg->stx = BS_MESSAGE_STX;
     p_msg->to_addr = to_addr;
@@ -374,18 +328,19 @@ void print_hex_data(const void *data, size_t size)
     for (size_t i = 0; i < size; i++)
     {
         // Add hex value to buffer
-        buffer_pos += snprintf(&buffer[buffer_pos], BUFFER_SIZE - buffer_pos, "%02X,", byte_data[i]);
+        buffer_pos += snprintf(&buffer[buffer_pos], BUFFER_SIZE - buffer_pos,
+                               "%02X,", byte_data[i]);
 
         // Print buffer when full or at end of data
         if (((i + 1) % MAX_HEX_PRINT == 0) || (i == size - 1))
         {
-            buffer[buffer_pos] = '\0';  // Null terminate
+            buffer[buffer_pos] = '\0';
             printu("%s", buffer);
-            buffer_pos = 0;  // Reset buffer position
+            buffer_pos = 0;
         }
     }
 
-    printu("\n");  // Final newline
+    printu("\n"); // Final newline
 }
 
 // *****************************************************************************
@@ -424,6 +379,7 @@ char *bs_op_to_string(BS_OP_t op)
     }
 }
 
+// *****************************************************************************
 char *bs_error_to_string(BS_ERROR_t error)
 {
     switch (error)
@@ -450,22 +406,174 @@ char *bs_error_to_string(BS_ERROR_t error)
 // *****************************************************************************
 void BS_UART_PrintMessage(bs_msg_buf_t *p_msg)
 {
-    printu("%s:", bs_op_to_string(p_msg->op));
+    printu("%02X>%s:", p_msg->from_addr, bs_op_to_string(p_msg->op));
     print_hex_data(&p_msg->data, p_msg->data_len);
 }
 
 // *****************************************************************************
 void BS_UART_BlockWriteComplete(bs_uart_t *p_bs_uart)
 {
-    // UART_HandleTypeDef *huart = p_bs_uart->huart;
-    // while (HAL_UART_GetState(huart) != HAL_UART_STATE_BUSY_RX);
-    // bs_delay_one_byte_time();
+    // while (!p_bs_uart->transmit_complete_fn())
+    //     p_bs_uart->transmit_complete_fn();
 }
 
 // *****************************************************************************
-// void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
-// {
-//     bs_uart_t *p_bs_uart = GetBSUartByInstance(huart->Instance);
-//     p_bs_uart->te_clr[current_bank](); // Clear TE pin after transmission
-// }
+static void usartEventHandler(DRV_USART_BUFFER_EVENT event,
+                              DRV_USART_BUFFER_HANDLE bufferHandle,
+                              uintptr_t context)
+{
+    bs_uart_t *p_bs_uart = (bs_uart_t *)context;
 
+    switch (event)
+    {
+    case DRV_USART_BUFFER_EVENT_COMPLETE:
+        // Determine TX vs RX by comparing buffer handles
+        if (bufferHandle == p_bs_uart->txBufferHandle)
+        {
+            // TX Complete - clear TE pin
+            BS_USART_TE_Clear(p_bs_uart);
+        }
+        else if (bufferHandle == p_bs_uart->rxBufferHandle)
+        {
+            TP0_Toggle();
+            // RX Complete - process received data
+            uint32_t current_buffer_index =
+                (p_bs_uart->write_index - 1) & FIFO_MASK;
+            bs_msg_buf_t *received_buffer =
+                &p_bs_uart->buffers[current_buffer_index];
+
+            if (received_buffer->stx == BS_MESSAGE_STX &&
+                (received_buffer->to_addr == p_bs_uart->addr ||
+                 received_buffer->to_addr == GLOBAL_ADDRESS) &&
+                MessageVerifyCRC(received_buffer))
+            {
+                // Valid packet - signal semaphore
+                BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+                xSemaphoreGiveFromISR(p_bs_uart->data_semaphore,
+                                      &xHigherPriorityTaskWoken);
+                portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+
+                // Get next buffer and advance
+                bs_msg_buf_t *next_buffer = GetNextWriteBuffer(p_bs_uart);
+                DRV_USART_ReadBufferAdd(p_bs_uart->huart, next_buffer, 10,
+                                        &p_bs_uart->rxBufferHandle);
+            }
+            else
+            {
+                // Bad packet - rewind and reuse buffer
+                p_bs_uart->write_index = current_buffer_index;
+                DRV_USART_ReadBufferAdd(p_bs_uart->huart, received_buffer, 10,
+                                        &p_bs_uart->rxBufferHandle);
+            }
+        }
+        break;
+
+    case DRV_USART_BUFFER_EVENT_ERROR:
+        if (bufferHandle == p_bs_uart->txBufferHandle)
+        {
+            // TX Error - clear TE pin
+            BS_USART_TE_Clear(p_bs_uart);
+        }
+        else if (bufferHandle == p_bs_uart->rxBufferHandle)
+        {
+            // RX Error - restart with current buffer
+            p_bs_uart->write_index = (p_bs_uart->write_index - 1) & FIFO_MASK;
+            bs_msg_buf_t *current_buffer =
+                &p_bs_uart->buffers[p_bs_uart->write_index];
+            DRV_USART_ReadBufferAdd(p_bs_uart->huart, current_buffer, 10,
+                                    &p_bs_uart->rxBufferHandle);
+        }
+        break;
+
+    default:
+        break;
+    }
+}
+
+void CRC_Test(void)
+{
+    uint8_t test_data[] = {0x12, 0x34, 0x56, 0x78, 0x9a,
+                           0xbc, 0xde, 0xf0, 0xff};
+    uint32_t crc;
+
+    int len = sizeof(test_data);
+
+    // Software reference
+    if (CRC_SW(test_data, len, 0xFFFFFFFF, &crc))
+        printu("SW:  0x%08lX\n", crc ^ 0xFFFFFFFF);
+
+    // Combine SW + DSU (first half SW, second half DSU)
+    if (CRC_HW(test_data, len, 0xFFFFFFFF, &crc))
+    {
+        printu("HW:  0x%08lX\n", crc ^ 0xFFFFFFFF);
+    }
+
+    printu("\n\n");
+}
+
+void __attribute__((used)) SERCOM1_USART_InterruptHandlerTXC(void)
+{
+    SERCOM1_TE_A_Clear();
+
+    SERCOM1_REGS->USART_INT.SERCOM_INTFLAG = SERCOM_USART_INT_INTFLAG_TXC_Msk;
+    SERCOM1_REGS->USART_INT.SERCOM_INTENCLR = SERCOM_USART_INT_INTFLAG_TXC_Msk;
+}
+
+void __attribute__((used)) SERCOM4_USART_InterruptHandlerTXC(void)
+{
+    SERCOM4_TE_A_Clear();
+
+    SERCOM4_REGS->USART_INT.SERCOM_INTFLAG = SERCOM_USART_INT_INTFLAG_TXC_Msk;
+    SERCOM4_REGS->USART_INT.SERCOM_INTENCLR = SERCOM_USART_INT_INTFLAG_TXC_Msk;
+}
+
+void __attribute__((used)) SERCOM5_USART_InterruptHandlerTXC(void)
+{
+    SERCOM5_TE_A_Clear();
+
+    SERCOM5_REGS->USART_INT.SERCOM_INTFLAG = SERCOM_USART_INT_INTFLAG_TXC_Msk;
+    SERCOM5_REGS->USART_INT.SERCOM_INTENCLR = SERCOM_USART_INT_INTFLAG_TXC_Msk;
+}
+
+void BS_SERCOM1_USART_Write()
+{
+    SERCOM1_REGS->USART_INT.SERCOM_INTENSET =
+        (uint8_t)SERCOM_USART_INT_INTFLAG_TXC_Msk;
+}
+
+void BS_SERCOM4_USART_Write()
+{
+    SERCOM4_REGS->USART_INT.SERCOM_INTENSET =
+        (uint8_t)SERCOM_USART_INT_INTFLAG_TXC_Msk;
+}
+
+void BS_SERCOM5_USART_Write()
+{
+    SERCOM5_REGS->USART_INT.SERCOM_INTENSET =
+        (uint8_t)SERCOM_USART_INT_INTFLAG_TXC_Msk;
+}
+
+// *****************************************************************************
+void BS_USART_Initialize(void)
+{
+    CRC_Initialize();
+    for (BS_UART_ID usart_id = 0; usart_id < BS_UART_MAX; usart_id++)
+    {
+        bs_uart_t *p_bs_uart = BS_UART_GetObject(usart_id);
+        p_bs_uart->write_index = 0;
+        p_bs_uart->read_index = 0;
+        p_bs_uart->data_semaphore = xSemaphoreCreateCounting(FIFO_SIZE, 0);
+
+        // Single client handle
+        p_bs_uart->huart = DRV_USART_Open(usart_id, DRV_IO_INTENT_READWRITE);
+
+        // Single event handler for both TX and RX
+        DRV_USART_BufferEventHandlerSet(p_bs_uart->huart, usartEventHandler,
+                                        (uintptr_t)p_bs_uart);
+
+        // Start RX - store the buffer handle
+        bs_msg_buf_t *first_buffer = GetNextWriteBuffer(p_bs_uart);
+        DRV_USART_ReadBufferAdd(p_bs_uart->huart, first_buffer, 10,
+                                &p_bs_uart->rxBufferHandle);
+    }
+}

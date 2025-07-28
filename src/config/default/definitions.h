@@ -62,6 +62,7 @@
 #include "peripheral/sercom/usart/plib_sercom5_usart.h"
 #include "peripheral/sercom/usart/plib_sercom4_usart.h"
 #include "peripheral/tc/plib_tc0.h"
+#include "peripheral/dsu/plib_dsu.h"
 #include "usb/usb_device_cdc.h"
 #include "usb/usb_cdc.h"
 #include "driver/usart/drv_usart.h"
@@ -77,7 +78,7 @@
 #include "osal/osal.h"
 #include "system/debug/sys_debug.h"
 #include "app.h"
-
+#include "peripheral/pac/plib_pac.h"
 
 
 // DOM-IGNORE-BEGIN
