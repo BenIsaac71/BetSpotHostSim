@@ -1,14 +1,14 @@
 /*******************************************************************************
-  Timer/Counter(TC0) PLIB
+  Timer/Counter(TC1) PLIB
 
   Company
     Microchip Technology Inc.
 
   File Name
-    plib_tc0.c
+    plib_tc1.c
 
   Summary
-    TC0 PLIB Implementation File.
+    TC1 PLIB Implementation File.
 
   Description
     This file defines the interface to the TC peripheral library. This
@@ -54,7 +54,7 @@
 */
 
 #include "interrupts.h"
-#include "plib_tc0.h"
+#include "plib_tc1.h"
 
 // *****************************************************************************
 // *****************************************************************************
@@ -62,134 +62,162 @@
 // *****************************************************************************
 // *****************************************************************************
 
+static volatile TC_TIMER_CALLBACK_OBJ TC1_CallbackObject;
 
 // *****************************************************************************
 // *****************************************************************************
-// Section: TC0 Implementation
+// Section: TC1 Implementation
 // *****************************************************************************
 // *****************************************************************************
 
 // *****************************************************************************
 /* Initialize the TC module in Timer mode */
-void TC0_TimerInitialize( void )
+void TC1_TimerInitialize( void )
 {
     /* Reset TC */
-    TC0_REGS->COUNT32.TC_CTRLA = TC_CTRLA_SWRST_Msk;
+    TC1_REGS->COUNT8.TC_CTRLA = TC_CTRLA_SWRST_Msk;
 
-    while((TC0_REGS->COUNT32.TC_SYNCBUSY & TC_SYNCBUSY_SWRST_Msk) == TC_SYNCBUSY_SWRST_Msk)
+    while((TC1_REGS->COUNT8.TC_SYNCBUSY & TC_SYNCBUSY_SWRST_Msk) == TC_SYNCBUSY_SWRST_Msk)
     {
         /* Wait for Write Synchronization */
     }
 
     /* Configure counter mode & prescaler */
-    TC0_REGS->COUNT32.TC_CTRLA = TC_CTRLA_MODE_COUNT32 | TC_CTRLA_PRESCALER_DIV64 | TC_CTRLA_PRESCSYNC_PRESC ;
+    TC1_REGS->COUNT8.TC_CTRLA = TC_CTRLA_MODE_COUNT8 | TC_CTRLA_PRESCALER_DIV256 | TC_CTRLA_PRESCSYNC_PRESC ;
 
     /* Configure in Match Frequency Mode */
-    TC0_REGS->COUNT32.TC_WAVE = (uint8_t)TC_WAVE_WAVEGEN_MPWM;
+    TC1_REGS->COUNT8.TC_WAVE = (uint8_t)TC_WAVE_WAVEGEN_MPWM;
 
+    /* Configure timer one shot mode */
+    TC1_REGS->COUNT8.TC_CTRLBSET = (uint8_t)TC_CTRLBSET_ONESHOT_Msk;
     /* Configure timer period */
-    TC0_REGS->COUNT32.TC_CC[0U] = 4294967295U;
+    TC1_REGS->COUNT8.TC_CC[0U] = 233U;
 
     /* Clear all interrupt flags */
-    TC0_REGS->COUNT32.TC_INTFLAG = (uint8_t)TC_INTFLAG_Msk;
+    TC1_REGS->COUNT8.TC_INTFLAG = (uint8_t)TC_INTFLAG_Msk;
+
+    TC1_CallbackObject.callback = NULL;
+    /* Enable interrupt*/
+    TC1_REGS->COUNT8.TC_INTENSET = (uint8_t)(TC_INTENSET_OVF_Msk);
 
 
-
-    while((TC0_REGS->COUNT32.TC_SYNCBUSY) != 0U)
+    while((TC1_REGS->COUNT8.TC_SYNCBUSY) != 0U)
     {
         /* Wait for Write Synchronization */
     }
 }
 
 /* Enable the TC counter */
-void TC0_TimerStart( void )
+void TC1_TimerStart( void )
 {
-    TC0_REGS->COUNT32.TC_CTRLA |= TC_CTRLA_ENABLE_Msk;
-    while((TC0_REGS->COUNT32.TC_SYNCBUSY & TC_SYNCBUSY_ENABLE_Msk) == TC_SYNCBUSY_ENABLE_Msk)
+    /* In one-shot timer mode, first disable the timer */
+    TC1_REGS->COUNT8.TC_CTRLA &= ~TC_CTRLA_ENABLE_Msk;
+    while((TC1_REGS->COUNT8.TC_SYNCBUSY & TC_SYNCBUSY_ENABLE_Msk) == TC_SYNCBUSY_ENABLE_Msk)
+    {
+        /* Wait for Write Synchronization */
+    }
+    TC1_REGS->COUNT8.TC_CTRLA |= TC_CTRLA_ENABLE_Msk;
+    while((TC1_REGS->COUNT8.TC_SYNCBUSY & TC_SYNCBUSY_ENABLE_Msk) == TC_SYNCBUSY_ENABLE_Msk)
     {
         /* Wait for Write Synchronization */
     }
 }
 
 /* Disable the TC counter */
-void TC0_TimerStop( void )
+void TC1_TimerStop( void )
 {
-    TC0_REGS->COUNT32.TC_CTRLA &= ~TC_CTRLA_ENABLE_Msk;
-    while((TC0_REGS->COUNT32.TC_SYNCBUSY & TC_SYNCBUSY_ENABLE_Msk) == TC_SYNCBUSY_ENABLE_Msk)
+    TC1_REGS->COUNT8.TC_CTRLA &= ~TC_CTRLA_ENABLE_Msk;
+    while((TC1_REGS->COUNT8.TC_SYNCBUSY & TC_SYNCBUSY_ENABLE_Msk) == TC_SYNCBUSY_ENABLE_Msk)
     {
         /* Wait for Write Synchronization */
     }
 }
 
-uint32_t TC0_TimerFrequencyGet( void )
+uint32_t TC1_TimerFrequencyGet( void )
 {
-    return (uint32_t)(937500U);
+    return (uint32_t)(234375U);
 }
 
-void TC0_TimerCommandSet(TC_COMMAND command)
+void TC1_TimerCommandSet(TC_COMMAND command)
 {
-    TC0_REGS->COUNT32.TC_CTRLBSET = (uint8_t)((uint32_t)command << TC_CTRLBSET_CMD_Pos);
-    while((TC0_REGS->COUNT32.TC_SYNCBUSY) != 0U)
+    TC1_REGS->COUNT8.TC_CTRLBSET = (uint8_t)((uint32_t)command << TC_CTRLBSET_CMD_Pos);
+    while((TC1_REGS->COUNT8.TC_SYNCBUSY) != 0U)
     {
         /* Wait for Write Synchronization */
     }
 }
 
 /* Get the current timer counter value */
-uint32_t TC0_Timer32bitCounterGet( void )
+uint8_t TC1_Timer8bitCounterGet( void )
 {
     /* Write command to force COUNT register read synchronization */
-    TC0_REGS->COUNT32.TC_CTRLBSET |= (uint8_t)TC_CTRLBSET_CMD_READSYNC;
+    TC1_REGS->COUNT8.TC_CTRLBSET |= (uint8_t)TC_CTRLBSET_CMD_READSYNC;
 
-    while((TC0_REGS->COUNT32.TC_SYNCBUSY & TC_SYNCBUSY_CTRLB_Msk) == TC_SYNCBUSY_CTRLB_Msk)
+    while((TC1_REGS->COUNT8.TC_SYNCBUSY & TC_SYNCBUSY_CTRLB_Msk) == TC_SYNCBUSY_CTRLB_Msk)
     {
         /* Wait for Write Synchronization */
     }
 
-    while((TC0_REGS->COUNT32.TC_CTRLBSET & TC_CTRLBSET_CMD_Msk) != 0U)
+    while((TC1_REGS->COUNT8.TC_CTRLBSET & TC_CTRLBSET_CMD_Msk) != 0U)
     {
         /* Wait for CMD to become zero */
     }
 
     /* Read current count value */
-    return TC0_REGS->COUNT32.TC_COUNT;
-
+    return (uint8_t)TC1_REGS->COUNT8.TC_COUNT;
 }
 
 /* Configure timer counter value */
-void TC0_Timer32bitCounterSet( uint32_t count )
+void TC1_Timer8bitCounterSet( uint8_t count )
 {
-    TC0_REGS->COUNT32.TC_COUNT = count;
+    TC1_REGS->COUNT8.TC_COUNT = count;
 
-    while((TC0_REGS->COUNT32.TC_SYNCBUSY & TC_SYNCBUSY_COUNT_Msk) == TC_SYNCBUSY_COUNT_Msk)
+    while((TC1_REGS->COUNT8.TC_SYNCBUSY & TC_SYNCBUSY_COUNT_Msk) == TC_SYNCBUSY_COUNT_Msk)
     {
         /* Wait for Write Synchronization */
     }
 }
 
 /* Configure timer period */
-void TC0_Timer32bitPeriodSet( uint32_t period )
+void TC1_Timer8bitPeriodSet( uint8_t period )
 {
-    TC0_REGS->COUNT32.TC_CC[0] = period;
-    while((TC0_REGS->COUNT32.TC_SYNCBUSY & TC_SYNCBUSY_CC0_Msk) == TC_SYNCBUSY_CC0_Msk)
+    TC1_REGS->COUNT8.TC_CC[0] = period;
+    while((TC1_REGS->COUNT8.TC_SYNCBUSY & TC_SYNCBUSY_CC0_Msk) == TC_SYNCBUSY_CC0_Msk)
     {
         /* Wait for Write Synchronization */
     }
 }
 
 /* Read the timer period value */
-uint32_t TC0_Timer32bitPeriodGet( void )
+uint8_t TC1_Timer8bitPeriodGet( void )
 {
-    return TC0_REGS->COUNT32.TC_CC[0];
+    return (uint8_t)TC1_REGS->COUNT8.TC_CC[0];
 }
 
 
 
-/* Polling method to check if timer period interrupt flag is set */
-bool TC0_TimerPeriodHasExpired( void )
+/* Register callback function */
+void TC1_TimerCallbackRegister( TC_TIMER_CALLBACK callback, uintptr_t context )
 {
-    uint8_t timer_status = 0U;
-    timer_status = (uint8_t)((TC0_REGS->COUNT32.TC_INTFLAG) & TC_INTFLAG_OVF_Msk);
-    TC0_REGS->COUNT32.TC_INTFLAG = timer_status;
-    return (timer_status != 0U);
+    TC1_CallbackObject.callback = callback;
+
+    TC1_CallbackObject.context = context;
 }
+
+/* Timer Interrupt handler */
+void __attribute__((used)) TC1_TimerInterruptHandler( void )
+{
+    if (TC1_REGS->COUNT8.TC_INTENSET != 0U)
+    {
+        TC_TIMER_STATUS status;
+        status = (TC_TIMER_STATUS) TC1_REGS->COUNT8.TC_INTFLAG;
+        /* Clear interrupt flags */
+        TC1_REGS->COUNT8.TC_INTFLAG = (uint8_t)TC_INTFLAG_Msk;
+        if((TC1_CallbackObject.callback != NULL) && (status != TC_TIMER_STATUS_NONE))
+        {
+            uintptr_t context = TC1_CallbackObject.context;
+            TC1_CallbackObject.callback(status, context);
+        }
+    }
+}
+

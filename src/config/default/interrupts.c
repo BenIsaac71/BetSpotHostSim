@@ -83,7 +83,7 @@ void __attribute__((optimize("-O1"), long_call, used))Dummy_Handler(void)
 }
 
 /* MISRAC 2012 deviation block start */
-/* MISRA C-2012 Rule 8.6 deviated 102 times.  Deviation record ID -  H3_MISRAC_2012_R_8_6_DR_1 */
+/* MISRA C-2012 Rule 8.6 deviated 99 times.  Deviation record ID -  H3_MISRAC_2012_R_8_6_DR_1 */
 /* Device vectors list dummy definition*/
 extern void PM_Handler                 ( void ) __attribute__((weak, alias("Dummy_Handler"),noreturn));
 extern void MCLK_Handler               ( void ) __attribute__((weak, alias("Dummy_Handler"),noreturn));
@@ -161,11 +161,8 @@ extern void TCC4_OTHER_Handler         ( void ) __attribute__((weak, alias("Dumm
 extern void TCC4_MC0_Handler           ( void ) __attribute__((weak, alias("Dummy_Handler"),noreturn));
 extern void TCC4_MC1_Handler           ( void ) __attribute__((weak, alias("Dummy_Handler"),noreturn));
 extern void TC0_Handler                ( void ) __attribute__((weak, alias("Dummy_Handler"),noreturn));
-extern void TC1_Handler                ( void ) __attribute__((weak, alias("Dummy_Handler"),noreturn));
 extern void TC2_Handler                ( void ) __attribute__((weak, alias("Dummy_Handler"),noreturn));
 extern void TC3_Handler                ( void ) __attribute__((weak, alias("Dummy_Handler"),noreturn));
-extern void TC4_Handler                ( void ) __attribute__((weak, alias("Dummy_Handler"),noreturn));
-extern void TC5_Handler                ( void ) __attribute__((weak, alias("Dummy_Handler"),noreturn));
 extern void PDEC_OTHER_Handler         ( void ) __attribute__((weak, alias("Dummy_Handler"),noreturn));
 extern void PDEC_MC0_Handler           ( void ) __attribute__((weak, alias("Dummy_Handler"),noreturn));
 extern void PDEC_MC1_Handler           ( void ) __attribute__((weak, alias("Dummy_Handler"),noreturn));
@@ -200,6 +197,7 @@ const H3DeviceVectors exception_table=
 {
     /* Configure Initial Stack Pointer, using linker-generated symbols */
     .pvStack = &_stack,
+
 
     .pfnReset_Handler              = Reset_Handler,
     .pfnNonMaskableInt_Handler     = NonMaskableInt_Handler,
@@ -260,7 +258,7 @@ const H3DeviceVectors exception_table=
     .pfnSERCOM0_OTHER_Handler      = SERCOM0_OTHER_Handler,
     .pfnSERCOM1_0_Handler          = SERCOM1_USART_InterruptHandler,
     .pfnSERCOM1_1_Handler          = SERCOM1_USART_InterruptHandlerTXC,
-    .pfnSERCOM1_2_Handler          = SERCOM1_USART_InterruptHandler,
+    .pfnSERCOM1_2_Handler          = SERCOM1_USART_InterruptHandlerRXC,
     .pfnSERCOM1_OTHER_Handler      = SERCOM1_USART_InterruptHandler,
     .pfnSERCOM2_0_Handler          = SERCOM2_0_Handler,
     .pfnSERCOM2_1_Handler          = SERCOM2_1_Handler,
@@ -272,11 +270,11 @@ const H3DeviceVectors exception_table=
     .pfnSERCOM3_OTHER_Handler      = SERCOM3_OTHER_Handler,
     .pfnSERCOM4_0_Handler          = SERCOM4_USART_InterruptHandler,
     .pfnSERCOM4_1_Handler          = SERCOM4_USART_InterruptHandlerTXC,
-    .pfnSERCOM4_2_Handler          = SERCOM4_USART_InterruptHandler,
+    .pfnSERCOM4_2_Handler          = SERCOM4_USART_InterruptHandlerRXC,
     .pfnSERCOM4_OTHER_Handler      = SERCOM4_USART_InterruptHandler,
     .pfnSERCOM5_0_Handler          = SERCOM5_USART_InterruptHandler,
     .pfnSERCOM5_1_Handler          = SERCOM5_USART_InterruptHandlerTXC,
-    .pfnSERCOM5_2_Handler          = SERCOM5_USART_InterruptHandler,
+    .pfnSERCOM5_2_Handler          = SERCOM5_USART_InterruptHandlerRXC,
     .pfnSERCOM5_OTHER_Handler      = SERCOM5_USART_InterruptHandler,
     .pfnUSB_OTHER_Handler          = DRV_USBFSV1_OTHER_Handler,
     .pfnUSB_SOF_HSOF_Handler       = DRV_USBFSV1_SOF_HSOF_Handler,
@@ -305,11 +303,11 @@ const H3DeviceVectors exception_table=
     .pfnTCC4_MC0_Handler           = TCC4_MC0_Handler,
     .pfnTCC4_MC1_Handler           = TCC4_MC1_Handler,
     .pfnTC0_Handler                = TC0_Handler,
-    .pfnTC1_Handler                = TC1_Handler,
+    .pfnTC1_Handler                = TC1_TimerInterruptHandler,
     .pfnTC2_Handler                = TC2_Handler,
     .pfnTC3_Handler                = TC3_Handler,
-    .pfnTC4_Handler                = TC4_Handler,
-    .pfnTC5_Handler                = TC5_Handler,
+    .pfnTC4_Handler                = TC4_TimerInterruptHandler,
+    .pfnTC5_Handler                = TC5_TimerInterruptHandler,
     .pfnPDEC_OTHER_Handler         = PDEC_OTHER_Handler,
     .pfnPDEC_MC0_Handler           = PDEC_MC0_Handler,
     .pfnPDEC_MC1_Handler           = PDEC_MC1_Handler,

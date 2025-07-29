@@ -72,12 +72,18 @@ void DMAC_2_InterruptHandler (void);
 void DMAC_3_InterruptHandler (void);
 void DMAC_OTHER_InterruptHandler (void);
 void SERCOM1_USART_InterruptHandlerTXC (void);
+void SERCOM1_USART_InterruptHandlerRXC (void);
 void SERCOM4_USART_InterruptHandlerTXC (void);
+void SERCOM4_USART_InterruptHandlerRXC (void);
 void SERCOM5_USART_InterruptHandlerTXC (void);
+void SERCOM5_USART_InterruptHandlerRXC (void);
 void DRV_USBFSV1_OTHER_Handler (void);
 void DRV_USBFSV1_SOF_HSOF_Handler (void);
 void DRV_USBFSV1_TRCPT0_Handler (void);
 void DRV_USBFSV1_TRCPT1_Handler (void);
+void TC1_TimerInterruptHandler (void);
+void TC4_TimerInterruptHandler (void);
+void TC5_TimerInterruptHandler (void);
 
 
 

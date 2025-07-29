@@ -104,9 +104,9 @@ static const DRV_USART_INTERRUPT_SOURCES drvUSART2InterruptSources =
    .intSources.multi.usartRxCompleteInt   = (int32_t)SERCOM5_2_IRQn,
    .intSources.multi.usartErrorInt        = (int32_t)SERCOM5_OTHER_IRQn,        
     /* DMA Tx interrupt line */
-    .intSources.multi.dmaTxChannelInt      = (int32_t)DMAC_0_IRQn,
+    .intSources.multi.dmaTxChannelInt      = (int32_t)DMAC_OTHER_IRQn,
     /* DMA Rx interrupt line */
-    .intSources.multi.dmaRxChannelInt      = (int32_t)DMAC_1_IRQn,
+    .intSources.multi.dmaRxChannelInt      = (int32_t)DMAC_OTHER_IRQn,
 };
 
 static const DRV_USART_INIT drvUsart2InitData =
@@ -264,9 +264,9 @@ static const DRV_USART_INTERRUPT_SOURCES drvUSART0InterruptSources =
    .intSources.multi.usartRxCompleteInt   = (int32_t)SERCOM1_2_IRQn,
    .intSources.multi.usartErrorInt        = (int32_t)SERCOM1_OTHER_IRQn,        
     /* DMA Tx interrupt line */
-    .intSources.multi.dmaTxChannelInt      = (int32_t)DMAC_OTHER_IRQn,
+    .intSources.multi.dmaTxChannelInt      = (int32_t)DMAC_0_IRQn,
     /* DMA Rx interrupt line */
-    .intSources.multi.dmaRxChannelInt      = (int32_t)DMAC_OTHER_IRQn,
+    .intSources.multi.dmaRxChannelInt      = (int32_t)DMAC_1_IRQn,
 };
 
 static const DRV_USART_INIT drvUsart0InitData =
@@ -403,14 +403,6 @@ static const DRV_USBFSV1_INIT drvUSBInit =
 // Section: System Initialization
 // *****************************************************************************
 // *****************************************************************************
-
-static const SYS_CMD_INIT sysCmdInit =
-{
-    .moduleInit = {0},
-    .consoleCmdIOParam = (uint8_t) SYS_CMD_SINGLE_CHARACTER_READ_CONSOLE_IO_PARAM,
-	.consoleIndex = 0,
-};
-
 // <editor-fold defaultstate="collapsed" desc="SYS_CONSOLE Instance 0 Initialization Data">
 
 
@@ -442,6 +434,14 @@ static const SYS_CONSOLE_INIT sysConsole0Init =
 
 
 // </editor-fold>
+
+
+static const SYS_CMD_INIT sysCmdInit =
+{
+    .moduleInit = {0},
+    .consoleCmdIOParam = (uint8_t) SYS_CMD_SINGLE_CHARACTER_READ_CONSOLE_IO_PARAM,
+	.consoleIndex = 0,
+};
 
 
 
@@ -480,6 +480,12 @@ void SYS_Initialize ( void* data )
 
 
 
+    TC1_TimerInitialize();
+
+    TC5_TimerInitialize();
+
+    TC4_TimerInitialize();
+
     SERCOM1_USART_Initialize();
 
     EVSYS_Initialize();
@@ -489,8 +495,6 @@ void SYS_Initialize ( void* data )
     SERCOM5_USART_Initialize();
 
     SERCOM4_USART_Initialize();
-
-    TC0_TimerInitialize();
 
 
     /* MISRAC 2012 deviation block start */
@@ -505,12 +509,12 @@ void SYS_Initialize ( void* data )
     sysObj.drvUsart0 = DRV_USART_Initialize(DRV_USART_INDEX_0, (SYS_MODULE_INIT *)&drvUsart0InitData);
 
 
-    sysObj.sysCommand = (uint32_t) SYS_CMD_Initialize((SYS_MODULE_INIT*)&sysCmdInit);
-
     /* MISRA C-2012 Rule 11.3, 11.8 deviated below. Deviation record ID -  
      H3_MISRAC_2012_R_11_3_DR_1 & H3_MISRAC_2012_R_11_8_DR_1*/
         sysObj.sysConsole0 = SYS_CONSOLE_Initialize(SYS_CONSOLE_INDEX_0, (SYS_MODULE_INIT *)&sysConsole0Init);
    /* MISRAC 2012 deviation block end */
+    sysObj.sysCommand = (uint32_t) SYS_CMD_Initialize((SYS_MODULE_INIT*)&sysCmdInit);
+
 
 
     /* Initialize the USB device layer */

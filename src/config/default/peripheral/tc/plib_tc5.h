@@ -1,14 +1,14 @@
 /*******************************************************************************
-  Timer/Counter(TC0) PLIB
+  Timer/Counter(TC5) PLIB
 
   Company
     Microchip Technology Inc.
 
   File Name
-    plib_tc0.h
+    plib_tc5.h
 
   Summary
-    TC0 PLIB Header File.
+    TC5 PLIB Header File.
 
   Description
     This file defines the interface to the TC peripheral library. This
@@ -45,8 +45,8 @@
 *******************************************************************************/
 // DOM-IGNORE-END
 
-#ifndef PLIB_TC0_H      // Guards against multiple inclusion
-#define PLIB_TC0_H
+#ifndef PLIB_TC5_H      // Guards against multiple inclusion
+#define PLIB_TC5_H
 
 // *****************************************************************************
 // *****************************************************************************
@@ -87,27 +87,30 @@
 
 // *****************************************************************************
 
-void TC0_TimerInitialize( void );
+void TC5_TimerInitialize( void );
 
-void TC0_TimerStart( void );
+void TC5_TimerStart( void );
 
-void TC0_TimerStop( void );
+void TC5_TimerStop( void );
 
-uint32_t TC0_TimerFrequencyGet( void );
-
-
-void TC0_Timer32bitPeriodSet( uint32_t period );
-
-uint32_t TC0_Timer32bitPeriodGet( void );
-
-uint32_t TC0_Timer32bitCounterGet( void );
-
-void TC0_Timer32bitCounterSet( uint32_t count );
+uint32_t TC5_TimerFrequencyGet( void );
 
 
-bool TC0_TimerPeriodHasExpired( void );
+void TC5_Timer8bitPeriodSet( uint8_t period );
 
-void TC0_TimerCommandSet(TC_COMMAND command);
+uint8_t TC5_Timer8bitPeriodGet( void );
+
+uint8_t TC5_Timer8bitCounterGet( void );
+
+void TC5_Timer8bitCounterSet( uint8_t count );
+
+
+
+
+void TC5_TimerCallbackRegister( TC_TIMER_CALLBACK callback, uintptr_t context );
+
+
+void TC5_TimerCommandSet(TC_COMMAND command);
 
 
 // DOM-IGNORE-BEGIN
@@ -118,4 +121,4 @@ void TC0_TimerCommandSet(TC_COMMAND command);
 #endif
 // DOM-IGNORE-END
 
-#endif /* PLIB_TC0_H */
+#endif /* PLIB_TC5_H */

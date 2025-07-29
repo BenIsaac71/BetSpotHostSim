@@ -79,6 +79,18 @@ extern "C" {
 // Section: System Service Configuration
 // *****************************************************************************
 // *****************************************************************************
+#define SYS_CONSOLE_INDEX_0                       0
+
+/* RX buffer size has one additional element for the empty spot needed in circular buffer */
+#define SYS_CONSOLE_USB_CDC_RD_BUFFER_SIZE_IDX0    129
+
+/* TX buffer size has one additional element for the empty spot needed in circular buffer */
+#define SYS_CONSOLE_USB_CDC_WR_BUFFER_SIZE_IDX0    129
+
+/* Console Driver Instance 0 RTOS Configurations*/
+#define SYS_CONSOLE_RTOS_STACK_SIZE_IDX0               256
+#define SYS_CONSOLE_RTOS_TASK_PRIORITY_IDX0                     1
+
 
 #define SYS_CMD_ENABLE
 #define SYS_CMD_DEVICE_MAX_INSTANCES       SYS_CONSOLE_DEVICE_MAX_INSTANCES
@@ -96,18 +108,6 @@ extern "C" {
 
 #define SYS_CONSOLE_USB_CDC_READ_WRITE_BUFFER_SIZE 	(512)
 
-#define SYS_CONSOLE_INDEX_0                       0
-
-/* RX buffer size has one additional element for the empty spot needed in circular buffer */
-#define SYS_CONSOLE_USB_CDC_RD_BUFFER_SIZE_IDX0    129
-
-/* TX buffer size has one additional element for the empty spot needed in circular buffer */
-#define SYS_CONSOLE_USB_CDC_WR_BUFFER_SIZE_IDX0    129
-
-/* Console Driver Instance 0 RTOS Configurations*/
-#define SYS_CONSOLE_RTOS_STACK_SIZE_IDX0               256
-#define SYS_CONSOLE_RTOS_TASK_PRIORITY_IDX0                     1
-
 
 
 // *****************************************************************************
@@ -118,8 +118,8 @@ extern "C" {
 /* USART Driver Instance 2 Configuration Options */
 #define DRV_USART_INDEX_2                  2
 #define DRV_USART_CLIENTS_NUMBER_IDX2      1
-#define DRV_USART_XMIT_DMA_CH_IDX2         SYS_DMA_CHANNEL_0
-#define DRV_USART_RCV_DMA_CH_IDX2          SYS_DMA_CHANNEL_1
+#define DRV_USART_XMIT_DMA_CH_IDX2         SYS_DMA_CHANNEL_4
+#define DRV_USART_RCV_DMA_CH_IDX2          SYS_DMA_CHANNEL_5
 #define DRV_USART_QUEUE_SIZE_IDX2          8
 
 /* USART Driver Instance 1 Configuration Options */
@@ -132,8 +132,8 @@ extern "C" {
 /* USART Driver Instance 0 Configuration Options */
 #define DRV_USART_INDEX_0                  0
 #define DRV_USART_CLIENTS_NUMBER_IDX0      1
-#define DRV_USART_XMIT_DMA_CH_IDX0         SYS_DMA_CHANNEL_4
-#define DRV_USART_RCV_DMA_CH_IDX0          SYS_DMA_CHANNEL_5
+#define DRV_USART_XMIT_DMA_CH_IDX0         SYS_DMA_CHANNEL_0
+#define DRV_USART_RCV_DMA_CH_IDX0          SYS_DMA_CHANNEL_1
 #define DRV_USART_QUEUE_SIZE_IDX0          8
 
 /* USART Driver Global Configuration Options */

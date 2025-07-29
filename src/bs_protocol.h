@@ -240,6 +240,7 @@ For DATA_LEN = 4:
 #define GLOBAL_ADDRESS 0x00
 #define MAX_DATA_SIZE 0xFF
 #define SLAVE_ADDRESS 0x01
+#define NUMBER_OF_SLAVES 2
 
 typedef __PACKED_STRUCT
 {

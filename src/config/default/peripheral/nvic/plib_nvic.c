@@ -60,22 +60,28 @@ void NVIC_Initialize( void )
     /* Enable the interrupt sources and configure the priorities as configured
      * from within the "Interrupt Manager" of MHC. */
     NVIC_SetPriority(SysTick_IRQn, 7);
-    NVIC_SetPriority(DMAC_0_IRQn, 7);
+    NVIC_SetPriority(DMAC_0_IRQn, 6);
     NVIC_EnableIRQ(DMAC_0_IRQn);
-    NVIC_SetPriority(DMAC_1_IRQn, 7);
+    NVIC_SetPriority(DMAC_1_IRQn, 6);
     NVIC_EnableIRQ(DMAC_1_IRQn);
-    NVIC_SetPriority(DMAC_2_IRQn, 7);
+    NVIC_SetPriority(DMAC_2_IRQn, 6);
     NVIC_EnableIRQ(DMAC_2_IRQn);
-    NVIC_SetPriority(DMAC_3_IRQn, 7);
+    NVIC_SetPriority(DMAC_3_IRQn, 6);
     NVIC_EnableIRQ(DMAC_3_IRQn);
-    NVIC_SetPriority(DMAC_OTHER_IRQn, 7);
+    NVIC_SetPriority(DMAC_OTHER_IRQn, 6);
     NVIC_EnableIRQ(DMAC_OTHER_IRQn);
-    NVIC_SetPriority(SERCOM1_1_IRQn, 6);
+    NVIC_SetPriority(SERCOM1_1_IRQn, 5);
     NVIC_EnableIRQ(SERCOM1_1_IRQn);
-    NVIC_SetPriority(SERCOM4_1_IRQn, 6);
+    NVIC_SetPriority(SERCOM1_2_IRQn, 7);
+    NVIC_EnableIRQ(SERCOM1_2_IRQn);
+    NVIC_SetPriority(SERCOM4_1_IRQn, 5);
     NVIC_EnableIRQ(SERCOM4_1_IRQn);
-    NVIC_SetPriority(SERCOM5_1_IRQn, 6);
+    NVIC_SetPriority(SERCOM4_2_IRQn, 7);
+    NVIC_EnableIRQ(SERCOM4_2_IRQn);
+    NVIC_SetPriority(SERCOM5_1_IRQn, 5);
     NVIC_EnableIRQ(SERCOM5_1_IRQn);
+    NVIC_SetPriority(SERCOM5_2_IRQn, 7);
+    NVIC_EnableIRQ(SERCOM5_2_IRQn);
     NVIC_SetPriority(USB_OTHER_IRQn, 7);
     NVIC_EnableIRQ(USB_OTHER_IRQn);
     NVIC_SetPriority(USB_SOF_HSOF_IRQn, 7);
@@ -84,6 +90,12 @@ void NVIC_Initialize( void )
     NVIC_EnableIRQ(USB_TRCPT0_IRQn);
     NVIC_SetPriority(USB_TRCPT1_IRQn, 7);
     NVIC_EnableIRQ(USB_TRCPT1_IRQn);
+    NVIC_SetPriority(TC1_IRQn, 7);
+    NVIC_EnableIRQ(TC1_IRQn);
+    NVIC_SetPriority(TC4_IRQn, 7);
+    NVIC_EnableIRQ(TC4_IRQn);
+    NVIC_SetPriority(TC5_IRQn, 7);
+    NVIC_EnableIRQ(TC5_IRQn);
 
     /* Enable Usage fault */
     SCB->SHCSR |= (SCB_SHCSR_USGFAULTENA_Msk);

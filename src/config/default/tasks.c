@@ -60,17 +60,6 @@
 // Section: RTOS "Tasks" Routine
 // *****************************************************************************
 // *****************************************************************************
-TaskHandle_t xSYS_CMD_Tasks;
-static void lSYS_CMD_Tasks(  void *pvParameters  )
-{
-    while(true)
-    {
-        (void) SYS_CMD_Tasks();
-        vTaskDelay(10U / portTICK_PERIOD_MS);
-    }
-}
-
-
 static void F_USB_DEVICE_Tasks(  void *pvParameters  )
 {
     while(true)
@@ -115,6 +104,17 @@ static void lAPP_Tasks(  void *pvParameters  )
     }
 }
 
+TaskHandle_t xSYS_CMD_Tasks;
+static void lSYS_CMD_Tasks(  void *pvParameters  )
+{
+    while(true)
+    {
+        (void) SYS_CMD_Tasks();
+        vTaskDelay(10U / portTICK_PERIOD_MS);
+    }
+}
+
+
 
 
 
@@ -134,7 +134,15 @@ static void lAPP_Tasks(  void *pvParameters  )
 void SYS_Tasks ( void )
 {
     /* Maintain system services */
-    
+        xTaskCreate( lSYS_CONSOLE_0_Tasks,
+        "SYS_CONSOLE_0_TASKS",
+        SYS_CONSOLE_RTOS_STACK_SIZE_IDX0,
+        (void*)NULL,
+        SYS_CONSOLE_RTOS_TASK_PRIORITY_IDX0 ,
+        (TaskHandle_t*)NULL
+    );
+
+
     (void) xTaskCreate( lSYS_CMD_Tasks,
         "SYS_CMD_TASKS",
         SYS_CMD_RTOS_STACK_SIZE,
@@ -143,14 +151,6 @@ void SYS_Tasks ( void )
         &xSYS_CMD_Tasks
     );
 
-
-    xTaskCreate( lSYS_CONSOLE_0_Tasks,
-        "SYS_CONSOLE_0_TASKS",
-        SYS_CONSOLE_RTOS_STACK_SIZE_IDX0,
-        (void*)NULL,
-        SYS_CONSOLE_RTOS_TASK_PRIORITY_IDX0 ,
-        (TaskHandle_t*)NULL
-    );
 
 
 

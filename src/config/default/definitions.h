@@ -49,6 +49,20 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "peripheral/nvmctrl/plib_nvmctrl.h"
+#include "usb/usb_chapter_9.h"
+#include "usb/usb_device.h"
+#include "peripheral/tc/plib_tc1.h"
+#include "peripheral/tc/plib_tc5.h"
+#include "peripheral/tc/plib_tc4.h"
+#include "usb/usb_device_cdc.h"
+#include "usb/usb_cdc.h"
+#include "driver/usb/usbfsv1/drv_usbfsv1.h"
+#include "system/int/sys_int.h"
+#include "system/cache/sys_cache.h"
+#include "system/dma/sys_dma.h"
+#include "system/reset/sys_reset.h"
+#include "osal/osal.h"
+#include "system/debug/sys_debug.h"
 #include "peripheral/sercom/usart/plib_sercom1_usart.h"
 #include "peripheral/evsys/plib_evsys.h"
 #include "system/command/sys_command.h"
@@ -57,28 +71,17 @@
 #include "peripheral/nvic/plib_nvic.h"
 #include "peripheral/dmac/plib_dmac.h"
 #include "peripheral/cmcc/plib_cmcc.h"
-#include "usb/usb_chapter_9.h"
-#include "usb/usb_device.h"
 #include "peripheral/sercom/usart/plib_sercom5_usart.h"
 #include "peripheral/sercom/usart/plib_sercom4_usart.h"
-#include "peripheral/tc/plib_tc0.h"
 #include "peripheral/dsu/plib_dsu.h"
-#include "usb/usb_device_cdc.h"
-#include "usb/usb_cdc.h"
 #include "driver/usart/drv_usart.h"
-#include "driver/usb/usbfsv1/drv_usbfsv1.h"
 #include "system/console/sys_console.h"
 #include "system/console/src/sys_console_usb_cdc_definitions.h"
 #include "FreeRTOS.h"
 #include "task.h"
-#include "system/int/sys_int.h"
-#include "system/cache/sys_cache.h"
-#include "system/dma/sys_dma.h"
-#include "system/reset/sys_reset.h"
-#include "osal/osal.h"
-#include "system/debug/sys_debug.h"
 #include "app.h"
 #include "peripheral/pac/plib_pac.h"
+
 
 
 // DOM-IGNORE-BEGIN
@@ -208,17 +211,17 @@ Remarks:
 
 typedef struct
 {
-    SYS_MODULE_OBJ sysCommand;
-
     SYS_MODULE_OBJ  usbDevObject0;
 
-    SYS_MODULE_OBJ  drvUsart2;
-    SYS_MODULE_OBJ  drvUsart1;
-    SYS_MODULE_OBJ  drvUsart0;
     SYS_MODULE_OBJ  drvUSBFSV1Object;
 
     SYS_MODULE_OBJ  sysConsole0;
 
+    SYS_MODULE_OBJ sysCommand;
+
+    SYS_MODULE_OBJ  drvUsart2;
+    SYS_MODULE_OBJ  drvUsart1;
+    SYS_MODULE_OBJ  drvUsart0;
 
 } SYSTEM_OBJECTS;
 
