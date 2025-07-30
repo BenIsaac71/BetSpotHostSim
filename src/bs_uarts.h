@@ -2,15 +2,14 @@
 #define BS_UART_H
 
 // *****************************************************************************
-#include "bs_protocol.h"
 #include "definitions.h"
-#include "driver/usart/src/drv_usart_local.h"
+#include "bs_protocol.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
 // *****************************************************************************
-#define FIFO_SIZE 4
+#define FIFO_SIZE 8
 #define FIFO_MASK (FIFO_SIZE - 1) // For power of 2 sizes
 
 // *****************************************************************************

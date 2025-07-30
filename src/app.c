@@ -24,12 +24,7 @@ void cmd_com_test(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
             .count = 1,
             .set.test_message = {.number_of_times = count}};
     xQueueSend(master_message_queueHandle, &msg, pdMS_TO_TICKS(1000));
-
-    if (appData.state == APP_STATE_SERVICE_TASKS_TEST)
-        appData.state = APP_STATE_IDLE; // Switch to test state
-    else
-        appData.state =
-            APP_STATE_SERVICE_TASKS_TEST; // Back to service tasks test
+    appData.state = APP_STATE_SERVICE_TASKS;
 }
 
 // *****************************************************************************
@@ -40,6 +35,7 @@ void cmd_set_reset_registry(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
             .command = BS_OP_RESET_REGISTRY,
         };
     xQueueSend(master_message_queueHandle, &msg, pdMS_TO_TICKS(1000));
+    appData.state = APP_STATE_SERVICE_TASKS;
 }
 
 // *****************************************************************************
@@ -62,6 +58,7 @@ void cmd_set_sensor_parameters(SYS_CMD_DEVICE_NODE *pCmdIO, int argc,
                                               .canc = 0x0D,
                                               .conf4 = 0x0E}}}}};
     xQueueSend(master_message_queueHandle, &msg, pdMS_TO_TICKS(1000));
+    appData.state = APP_STATE_SERVICE_TASKS;
 }
 
 // *****************************************************************************
@@ -73,6 +70,7 @@ void cmd_set_sensor_mode(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
             .count = 1,
             .set.sensor_mode = {{.index = 0, .mode = BSC_SENSOR_MODE_CHIP}}};
     xQueueSend(master_message_queueHandle, &msg, pdMS_TO_TICKS(1000));
+    appData.state = APP_STATE_SERVICE_TASKS;
 }
 
 // *****************************************************************************
@@ -84,6 +82,7 @@ void cmd_set_led_colors(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
             .count = 1,
             .set.led_colors = {{.index = 0, .color = {0x00, 0x00, 0xFF}}}};
     xQueueSend(master_message_queueHandle, &msg, pdMS_TO_TICKS(1000));
+    appData.state = APP_STATE_SERVICE_TASKS;
 }
 
 // *****************************************************************************
@@ -94,6 +93,7 @@ void cmd_get_registry(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
             .command = BS_OP_GET_REGISTRY,
         };
     xQueueSend(master_message_queueHandle, &msg, pdMS_TO_TICKS(1000));
+    appData.state = APP_STATE_SERVICE_TASKS;
 }
 
 // *****************************************************************************
@@ -104,6 +104,7 @@ void cmd_get_sensor_values(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
             .command = BS_OP_GET_SENSOR_VALUES,
         };
     xQueueSend(master_message_queueHandle, &msg, pdMS_TO_TICKS(1000));
+    appData.state = APP_STATE_SERVICE_TASKS;
 }
 
 // *****************************************************************************
@@ -115,7 +116,30 @@ void cmd_get_sensor_state(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
         };
     // Send the get sensor state message to the master task
     xQueueSend(master_message_queueHandle, &msg, pdMS_TO_TICKS(1000));
+    appData.state = APP_STATE_SERVICE_TASKS;
 }
+
+// *****************************************************************************
+void cmd_test_a(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+{
+    // This command is used to test the A state
+    appData.state = APP_STATE_TEST_A;
+}
+
+// *****************************************************************************
+void cmd_test_b(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+{
+    // This command is used to test the B state
+    appData.state = APP_STATE_TEST_B;
+}
+
+// *****************************************************************************
+void cmd_idle(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+{
+    // This command does nothing and is used to keep the application in idle state
+    appData.state = APP_STATE_SERVICE_TASKS;
+}
+
 // *****************************************************************************
 static const SYS_CMD_DESCRIPTOR comm_cmds[] =
     {
@@ -127,7 +151,10 @@ static const SYS_CMD_DESCRIPTOR comm_cmds[] =
         {"greg", cmd_get_registry, ": Get bet spot registry  "},
         {"gval", cmd_get_sensor_values, ": Get sensor values      "},
         {"gsta", cmd_get_sensor_state, ": Get sensor state       "},
-};
+        {"tsta", cmd_test_a, ": Test A                 "},
+        {"tstb", cmd_test_b, ": Test B                 "},
+        {"idle", cmd_idle, ": Idle test looping      "}
+    };
 
 // *****************************************************************************
 static void APP_State_Service_Tasks(void)
@@ -135,7 +162,7 @@ static void APP_State_Service_Tasks(void)
     bs_multicast_get_messages_t rsp;
 
     // Wait for the master task to respond (timeout 100ms)
-    if (xQueueReceive(master_response_queueHandle, &rsp, 0) == pdPASS)
+    if (xQueueReceive(master_response_queueHandle, &rsp, 1) == pdPASS)
     {
         switch (rsp.command)
         {
@@ -205,15 +232,14 @@ void APP_Initialize(void)
 }
 
 // *****************************************************************************
-static void APP_State_Service_Tasks_Test(void)
+static void APP_State_Service_Tasks_TestA(void)
 {
     static uint8_t test_count = 0;
 
     bs_msg_buf_t *p_msg;
     bs_uart_t *p_bs_uart_master = BS_UART_GetObject(BS_UART_USART1_ID);
 
-    //for (int i = 0; i < NUMBER_OF_SLAVES; i++)
-    int i = 0;
+    for (int i = 0; i < NUMBER_OF_SLAVES; i++)
     {
         printu("M->S%d\n", i);
 
@@ -241,7 +267,6 @@ static void APP_State_Service_Tasks_Test(void)
             // Send response back to sender
             BS_UART_SendMessage(p_bs_uart_slave);
             BS_UART_BlockWriteComplete(p_bs_uart_slave);
-
         }
         else
         {
@@ -269,20 +294,71 @@ static void APP_State_Service_Tasks_Test(void)
 }
 
 // *****************************************************************************
+static void APP_State_Service_Tasks_TestB(void)
+{
+    static uint8_t test_count = 0;
+
+    bs_msg_buf_t *p_msg;
+    bs_uart_t *p_bs_uart_master = BS_UART_GetObject(BS_UART_USART1_ID);
+
+    for (int i = 0; i < NUMBER_OF_SLAVES; i++)
+    {
+        printu("M->S%d\n", i);
+
+        bs_uart_t *p_bs_uart_slave = BS_UART_GetObject(SLAVE_ADDRESS + i);
+
+        TP4_Set();
+        // empty fifo test
+        while (BS_UART_PeekRxPacket(p_bs_uart_slave, &p_msg, BS_OP_SET_TEST, 10) == pdPASS)
+            ;
+        TP4_Clear();
+
+        for (int j = 0; j < 6; j++)
+        {
+            bs_test_message_t test_msg = {.count = test_count + j};
+            BS_UART_BuildMessage(p_bs_uart_master->p_msg_buf, BS_OP_SET_TEST, SLAVE_ADDRESS + i, MASTER_ADDRESS, (uint8_t *)&test_msg, sizeof(test_msg));
+            BS_UART_SendMessage(p_bs_uart_master);
+            BS_UART_BlockWriteComplete(p_bs_uart_master);
+            vTaskDelay(2);
+        }
+
+        TP4_Set();
+        // Slave receives messages from master
+        while (BS_UART_PeekRxPacket(p_bs_uart_slave, &p_msg, BS_OP_SET_TEST, 10) == pdPASS)
+        {
+            BS_UART_PrintMessage(p_msg);
+            // Advance the FIFO tail pointer
+            BS_UART_AdvanceRxPacket(p_bs_uart_slave);
+            // Set response
+        }
+        TP4_Clear();
+
+        printu("\n");
+    }
+    test_count = test_count + 0x10;
+    printu("\n\n");
+    vTaskDelay(50);
+}
+
+// *****************************************************************************
 void APP_Tasks(void)
 {
     switch (appData.state)
     {
     case APP_STATE_INIT:
+        vTaskDelay(2000); // Allow time for system initialization
         printu("Hello from APP_Tasks!\n");
-        appData.state = APP_STATE_SERVICE_TASKS_TEST; // For testing
-        // appData.state = APP_STATE_IDLE;
+        appData.state = APP_STATE_TEST_A; // For testing
+        // appData.state = APP_STATE_SERVICE_TASKS;
         break;
     case APP_STATE_SERVICE_TASKS:
         APP_State_Service_Tasks();
         break;
-    case APP_STATE_SERVICE_TASKS_TEST:
-        APP_State_Service_Tasks_Test();
+    case APP_STATE_TEST_A:
+        APP_State_Service_Tasks_TestA();
+        break;
+    case APP_STATE_TEST_B:
+        APP_State_Service_Tasks_TestB();
         break;
     default:
         taskYIELD();

@@ -23,9 +23,9 @@ extern "C" {
 // *****************************************************************************
 typedef enum {
   APP_STATE_INIT = 0,
-  APP_STATE_IDLE,
   APP_STATE_SERVICE_TASKS,
-  APP_STATE_SERVICE_TASKS_TEST,
+  APP_STATE_TEST_A,
+  APP_STATE_TEST_B,
 } APP_STATES;
 
 // *****************************************************************************

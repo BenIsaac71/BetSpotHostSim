@@ -1,14 +1,9 @@
-#include "bs_uarts.h"
 #include "app.h"
 #include "bs_protocol.h"
-#include "cmsis_gcc.h"
-#include "definitions.h"
 #include "driver/driver_common.h"
 #include "driver/usart/drv_usart.h"
-#include "port/plib_port.h"
-#include "samd51j19a.h"
-#include "stdbool.h"
 #include "interrupts.h"
+#include "port/plib_port.h"
 #include "string.h"
 
 // *****************************************************************************
@@ -77,7 +72,7 @@ static inline void BS_USART_TE_Set(bs_uart_t *p_bs_uart)
     if (p_bs_uart != NULL)
     {
         PORT_PinSet(p_bs_uart->te_pins[current_bank]);
-        if(p_bs_uart->bs_usart_id == BS_UART_USART1_ID)
+        if (p_bs_uart->bs_usart_id == BS_UART_USART1_ID)
         {
             SERCOM1_TE_ECHO_Set();
         }
@@ -89,7 +84,7 @@ static inline void BS_USART_TE_Clear(bs_uart_t *p_bs_uart)
     if (p_bs_uart != NULL)
     {
         PORT_PinClear(p_bs_uart->te_pins[current_bank]);
-        if(p_bs_uart->bs_usart_id == BS_UART_USART1_ID)
+        if (p_bs_uart->bs_usart_id == BS_UART_USART1_ID)
         {
             SERCOM1_TE_ECHO_Clear();
         }
@@ -184,63 +179,6 @@ static void MessageSetCRC(bs_msg_buf_t *p_msg)
     // Store CRC after the actual data (not at the fixed struct location)
     uint32_t *crc_location = (uint32_t *)&p_msg->data[p_msg->data_len];
     *crc_location = crc;
-}
-
-// *****************************************************************************
-void BS_UART_AdvanceRxPacket(bs_uart_t *p_bs_uart)
-{
-    if (p_bs_uart->read_index == p_bs_uart->write_index)
-    {
-        printu("FIFO UNDERRUN: read_index=%lu write_index=%lu\n", p_bs_uart->read_index, p_bs_uart->write_index);
-    }
-    p_bs_uart->read_index = (p_bs_uart->read_index + 1) & FIFO_MASK;
-}
-
-// *****************************************************************************
-bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_packet,
-                          BS_OP_t expected_op, uint32_t timeout_ms)
-{
-    // Add NULL pointer protection (optional but good practice)
-    if (!p_bs_uart || !pp_packet)
-    {
-        return false;
-    }
-
-    // Try to acquire data semaphore with specified timeout
-    if (xSemaphoreTake(p_bs_uart->data_semaphore, timeout_ms) == pdTRUE)
-    {
-        // Got data - get the buffer at read index
-        bs_msg_buf_t *packet_ptr =
-            &p_bs_uart->rx_buffers[p_bs_uart->read_index];
-
-        //if (((expected_op == BS_OP_ANY) || (packet_ptr->op == expected_op)))
-        //&& (MessageCalculateCRC(packet_ptr) == packet_ptr->crc)
-
-        {
-            // Found valid matching packet
-            *pp_packet = packet_ptr;
-            return true;
-        }
-        // Wrong operation or bad CRC - advance and return NULL
-        BS_UART_AdvanceRxPacket(p_bs_uart);
-    }
-    *pp_packet = NULL;
-    return false;
-}
-
-// *****************************************************************************
-static bs_msg_buf_t *GetNextWriteBuffer(bs_uart_t *p_bs_uart)
-{
-    uint32_t next_write = (p_bs_uart->write_index + 1) & FIFO_MASK;
-    if (next_write == p_bs_uart->read_index)
-    {
-        printu("FIFO OVERFLOW: write_index=%lu read_index=%lu\n", p_bs_uart->write_index, p_bs_uart->read_index);
-        return NULL; // No space available
-    }
-
-    bs_msg_buf_t *buffer = &p_bs_uart->rx_buffers[p_bs_uart->write_index];
-    p_bs_uart->write_index = next_write;
-    return buffer;
 }
 
 // *****************************************************************************
@@ -374,6 +312,63 @@ void BS_UART_BlockWriteComplete(bs_uart_t *p_bs_uart)
     xSemaphoreTake(p_bs_uart->tx_complete_semaphore, portMAX_DELAY);
 }
 
+static inline uint32_t fifo_count(bs_uart_t *p_bs_uart)
+{
+    return (p_bs_uart->write_index - p_bs_uart->read_index + FIFO_MASK) & FIFO_MASK;
+}
+
+// *****************************************************************************
+void BS_UART_AdvanceRxPacket(bs_uart_t *p_bs_uart)
+{
+    if (fifo_count(p_bs_uart) == 0)
+    {
+        printu("FIFO UNDERRUN:\n");
+        return; // Do NOT advance read_index if FIFO is empty
+    }
+    p_bs_uart->read_index = (p_bs_uart->read_index + 1) & FIFO_MASK;
+}
+
+bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_packet,
+                          BS_OP_t expected_op, uint32_t timeout_ms)
+{
+    if (!p_bs_uart || !pp_packet)
+        return false;
+
+    // Check if FIFO is empty
+    if (fifo_count(p_bs_uart) < 1)
+        xSemaphoreTake(p_bs_uart->data_semaphore, timeout_ms);
+
+    // After possible wait, check again
+    if (fifo_count(p_bs_uart) > 0)
+    {
+        bs_msg_buf_t *packet_ptr = &p_bs_uart->rx_buffers[p_bs_uart->read_index];
+        if ((expected_op == BS_OP_ANY) || (packet_ptr->op == expected_op))
+        {
+            *pp_packet = packet_ptr;
+            return true;
+        }
+        BS_UART_AdvanceRxPacket(p_bs_uart);
+    }
+
+    *pp_packet = NULL;
+    return false;
+}
+// *****************************************************************************
+static bs_msg_buf_t *GetNextWriteBuffer(bs_uart_t *p_bs_uart)
+{
+    uint32_t next_write = (p_bs_uart->write_index + 1) & FIFO_MASK;
+    if (next_write == p_bs_uart->read_index)
+    {
+        printu("FIFO OVERFLOW:\n");
+        uint32_t prev_write = (p_bs_uart->write_index - 1) & FIFO_MASK;
+        return &p_bs_uart->rx_buffers[prev_write];//reuse the last buffer
+    }
+
+    bs_msg_buf_t *buffer = &p_bs_uart->rx_buffers[p_bs_uart->write_index];
+    p_bs_uart->write_index = next_write;
+    return buffer;
+}
+
 // *****************************************************************************
 static void usartEventHandler(DRV_USART_BUFFER_EVENT event,
                               DRV_USART_BUFFER_HANDLE bufferHandle,
@@ -386,21 +381,32 @@ static void usartEventHandler(DRV_USART_BUFFER_EVENT event,
     case DRV_USART_BUFFER_EVENT_COMPLETE:
         if (bufferHandle == p_bs_uart->rxBufferHandle)
         {
-            // RX Complete - process received data
-            // Get next buffer to store new read
-            bs_msg_buf_t *next_buffer = GetNextWriteBuffer(p_bs_uart);
-            DRV_USART_ReadBufferAdd(p_bs_uart->huart, next_buffer, sizeof(bs_msg_buf_t), &p_bs_uart->rxBufferHandle);
+
+            int bytes_received = DRV_USART_BufferCompletedBytesGet(p_bs_uart->rxBufferHandle);
 
             // Check if the last received buffer is valid
-//          uint32_t current_buffer_index = (p_bs_uart->write_index - 1) & FIFO_MASK;
-//          bs_msg_buf_t *packet_ptr = &p_bs_uart->rx_buffers[current_buffer_index];
-//            if ((packet_ptr->stx == BS_MESSAGE_STX) && ((packet_ptr->to_addr == p_bs_uart->addr) || (packet_ptr->to_addr == GLOBAL_ADDRESS)))
+            uint32_t current_buffer_index = (p_bs_uart->write_index - 1) & FIFO_MASK;
+            bs_msg_buf_t *packet_ptr = &p_bs_uart->rx_buffers[current_buffer_index];
+            if ((bytes_received >= BS_MESSAGE_META_SIZE) &&
+                (packet_ptr->stx == BS_MESSAGE_STX) &&
+                ((packet_ptr->to_addr == p_bs_uart->addr) || (packet_ptr->to_addr == GLOBAL_ADDRESS)) &&
+                (bytes_received == BS_MESSAGE_LEN(packet_ptr->data_len)))
             {
-                // Valid packet received for me, signal through semaphorea
+                // RX Complete - process received data
+                // Get next buffer to store new read
+                bs_msg_buf_t *next_buffer = GetNextWriteBuffer(p_bs_uart);
+                DRV_USART_ReadBufferAdd(p_bs_uart->huart, next_buffer, sizeof(bs_msg_buf_t), &p_bs_uart->rxBufferHandle);
+
+                // Valid packet received for me, signal through semaphore
                 BaseType_t xHigherPriorityTaskWoken = pdFALSE;
                 xSemaphoreGiveFromISR(p_bs_uart->data_semaphore,
                                       &xHigherPriorityTaskWoken);
                 portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+            }
+            else
+            {
+                // reuse the current buffer for next read
+                DRV_USART_ReadBufferAdd(p_bs_uart->huart, packet_ptr, sizeof(bs_msg_buf_t), &p_bs_uart->rxBufferHandle);
             }
         }
         else
@@ -446,28 +452,30 @@ void CRC_Test(void)
     printu("\n\n");
 }
 
-uint16_t count;
 // *****************************************************************************
 // Timer based IDLE detection handlers for USARTS
 static void SERCOM_USART_IdleHandler(bs_uart_t *p_bs_uart)
 {
-    TP1_Toggle();
     // call event handler to signal read complete and restart next read
     usartEventHandler(DRV_USART_BUFFER_EVENT_COMPLETE, p_bs_uart->rxBufferHandle, (uintptr_t)p_bs_uart);
+
     // abort the outstanding read
     DRV_USART_ReadAbort(p_bs_uart->huart);
 }
 
 static void SERCOM_USART1_IdleHandler(TC_TIMER_STATUS status, uintptr_t context)
 {
+    TP1_Toggle();
     SERCOM_USART_IdleHandler((bs_uart_t *)context);
 }
 static void SERCOM_USART4_IdleHandler(TC_TIMER_STATUS status, uintptr_t context)
 {
+    TP2_Toggle();
     SERCOM_USART_IdleHandler((bs_uart_t *)context);
 }
 static void SERCOM_USART5_IdleHandler(TC_TIMER_STATUS status, uintptr_t context)
 {
+    TP3_Toggle();
     SERCOM_USART_IdleHandler((bs_uart_t *)context);
 }
 
@@ -538,7 +546,7 @@ void BS_USART_Initialize(void)
         bs_uart_t *p_bs_uart = BS_UART_GetObject(usart_id);
         p_bs_uart->write_index = 0;
         p_bs_uart->read_index = 0;
-        p_bs_uart->data_semaphore = xSemaphoreCreateCounting(FIFO_SIZE, 0);
+        p_bs_uart->data_semaphore = xSemaphoreCreateBinary();
         p_bs_uart->tx_complete_semaphore = xSemaphoreCreateBinary();
 
         // Single client handle
@@ -548,7 +556,7 @@ void BS_USART_Initialize(void)
         DRV_USART_BufferEventHandlerSet(p_bs_uart->huart, usartEventHandler, (uintptr_t)p_bs_uart);
 
         // Enable RX interrupt for idle detection on data is received over dma
-        //p_bs_uart->sercom_regs->USART_INT.SERCOM_INTENSET = (uint8_t)SERCOM_USART_INT_INTFLAG_RXC_Msk;
+        // p_bs_uart->sercom_regs->USART_INT.SERCOM_INTENSET = (uint8_t)SERCOM_USART_INT_INTFLAG_RXC_Msk;
 
         // Start RX - store the buffer handle
         bs_msg_buf_t *first_buffer = GetNextWriteBuffer(p_bs_uart);

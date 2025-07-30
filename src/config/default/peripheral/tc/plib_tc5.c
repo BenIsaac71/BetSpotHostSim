@@ -91,7 +91,7 @@ void TC5_TimerInitialize( void )
     /* Configure timer one shot mode */
     TC5_REGS->COUNT8.TC_CTRLBSET = (uint8_t)TC_CTRLBSET_ONESHOT_Msk;
     /* Configure timer period */
-    TC5_REGS->COUNT8.TC_CC[0U] = 233U;
+    TC5_REGS->COUNT8.TC_CC[0U] = 45U;
 
     /* Clear all interrupt flags */
     TC5_REGS->COUNT8.TC_INTFLAG = (uint8_t)TC_INTFLAG_Msk;
