@@ -8,7 +8,8 @@
 #include "port/plib_port.h"
 #include "samd51j19a.h"
 #include "stdbool.h"
-// #include "tc/plib_tc2.h"
+#include "interrupts.h"
+#include "string.h"
 
 // *****************************************************************************
 // Message buffer and FIFO definitions
@@ -76,6 +77,10 @@ static inline void BS_USART_TE_Set(bs_uart_t *p_bs_uart)
     if (p_bs_uart != NULL)
     {
         PORT_PinSet(p_bs_uart->te_pins[current_bank]);
+        if(p_bs_uart->bs_usart_id == BS_UART_USART1_ID)
+        {
+            SERCOM1_TE_ECHO_Set();
+        }
     }
 }
 
@@ -84,6 +89,10 @@ static inline void BS_USART_TE_Clear(bs_uart_t *p_bs_uart)
     if (p_bs_uart != NULL)
     {
         PORT_PinClear(p_bs_uart->te_pins[current_bank]);
+        if(p_bs_uart->bs_usart_id == BS_UART_USART1_ID)
+        {
+            SERCOM1_TE_ECHO_Clear();
+        }
     }
 }
 
@@ -383,8 +392,8 @@ static void usartEventHandler(DRV_USART_BUFFER_EVENT event,
             DRV_USART_ReadBufferAdd(p_bs_uart->huart, next_buffer, sizeof(bs_msg_buf_t), &p_bs_uart->rxBufferHandle);
 
             // Check if the last received buffer is valid
-            uint32_t current_buffer_index = (p_bs_uart->write_index - 1) & FIFO_MASK;
-            bs_msg_buf_t *packet_ptr = &p_bs_uart->rx_buffers[current_buffer_index];
+//          uint32_t current_buffer_index = (p_bs_uart->write_index - 1) & FIFO_MASK;
+//          bs_msg_buf_t *packet_ptr = &p_bs_uart->rx_buffers[current_buffer_index];
 //            if ((packet_ptr->stx == BS_MESSAGE_STX) && ((packet_ptr->to_addr == p_bs_uart->addr) || (packet_ptr->to_addr == GLOBAL_ADDRESS)))
             {
                 // Valid packet received for me, signal through semaphorea
@@ -442,31 +451,11 @@ uint16_t count;
 // Timer based IDLE detection handlers for USARTS
 static void SERCOM_USART_IdleHandler(bs_uart_t *p_bs_uart)
 {
-
-    if (p_bs_uart->bs_usart_id == BS_UART_USART1_ID)
-    {
-        count = DMAC_ChannelGetTransferredCount(DMAC_CHANNEL_5);
-        __NOP();
-    }
-    else if (p_bs_uart->bs_usart_id == BS_UART_USART4_ID)
-    {
-        count = DMAC_ChannelGetTransferredCount(DMAC_CHANNEL_3);
-        __NOP();
-    }
-    else if (p_bs_uart->bs_usart_id == BS_UART_USART5_ID)
-    {
-        count = DMAC_ChannelGetTransferredCount(DMAC_CHANNEL_1);
-        __NOP();
-    }
-
-    if (count > 0)
-    {
-        TP3_Toggle();
-        // call event handler to signal read complete and restart next read
-        usartEventHandler(DRV_USART_BUFFER_EVENT_COMPLETE, p_bs_uart->rxBufferHandle, (uintptr_t)p_bs_uart);
-        // abort the outstanding read
-        DRV_USART_ReadAbort(p_bs_uart->huart);
-    }
+    TP1_Toggle();
+    // call event handler to signal read complete and restart next read
+    usartEventHandler(DRV_USART_BUFFER_EVENT_COMPLETE, p_bs_uart->rxBufferHandle, (uintptr_t)p_bs_uart);
+    // abort the outstanding read
+    DRV_USART_ReadAbort(p_bs_uart->huart);
 }
 
 static void SERCOM_USART1_IdleHandler(TC_TIMER_STATUS status, uintptr_t context)
@@ -513,28 +502,26 @@ void SERCOM5_USART_InterruptHandlerTXC(void)
     SERCOM_USART_InterruptHandlerTXC(&bs_usart_objs[BS_UART_USART5_ID]);
 }
 
+#
 // *****************************************************************************
 // RXC interrupt handlers for SERCOM USARTS
 void SERCOM1_USART_InterruptHandlerRXC(void)
 {
-    volatile uint32_t received_data = SERCOM1_REGS->USART_INT.SERCOM_DATA;
-    (void)received_data; // Suppress unused variable warning
     TC1_TimerStart();
     TP0_Toggle();
+    SERCOM1_USART_InterruptHandler();
 }
 void SERCOM4_USART_InterruptHandlerRXC(void)
 {
-    volatile uint32_t received_data = SERCOM4_REGS->USART_INT.SERCOM_DATA;
-    (void)received_data; // Suppress unused variable warning
     TC4_TimerStart();
     TP0_Toggle();
+    SERCOM4_USART_InterruptHandler();
 }
 void SERCOM5_USART_InterruptHandlerRXC(void)
 {
-    volatile uint32_t received_data = SERCOM5_REGS->USART_INT.SERCOM_DATA;
-    (void)received_data; // Suppress unused variable warning
     TC5_TimerStart();
     TP0_Toggle();
+    SERCOM5_USART_InterruptHandler();
 }
 
 // *****************************************************************************

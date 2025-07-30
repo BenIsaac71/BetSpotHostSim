@@ -54,8 +54,8 @@
 // Section: Global Data
 // *****************************************************************************
 // *****************************************************************************
-/* SERCOM1 USART baud value for 1000000 Hz baud rate */
-#define SERCOM1_USART_INT_BAUD_VALUE            (48059UL)
+/* SERCOM1 USART baud value for 100000 Hz baud rate */
+#define SERCOM1_USART_INT_BAUD_VALUE            (63788UL)
 
 static volatile SERCOM_USART_OBJECT sercom1USARTObj;
 

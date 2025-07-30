@@ -3,12 +3,12 @@ Pin Number,Pin ID,Custom Name,Function,Mode, Direction,Latch,Pull Up,Pull Down,D
 2,PA01,BANK_SEL_B,GPIO,Digital,Out,High,,,NORMAL
 3,PA02,BANK_SEL_A,GPIO,Digital,Out,High,,,NORMAL
 4,PA03,,Available,,,,,,NORMAL
-5,PB04,TP0,GPIO,Digital,Out,Low,,,NORMAL
-6,PB05,TP1,GPIO,Digital,Out,Low,,,NORMAL
-9,PB06,TP2,GPIO,Digital,Out,Low,,,NORMAL
-10,PB07,TP3,GPIO,Digital,Out,Low,,,NORMAL
+5,PB04,TP1,GPIO,Digital,Out,Low,,,NORMAL
+6,PB05,TP2,GPIO,Digital,Out,Low,,,NORMAL
+9,PB06,TP3,GPIO,Digital,Out,Low,,,NORMAL
+10,PB07,TP4,GPIO,Digital,Out,Low,,,NORMAL
 11,PB08,SERCOM4_TX,SERCOM4_PAD0,Digital,High Impedance,n/a,No,No,NORMAL
-12,PB09,,Available,,,,,,NORMAL
+12,PB09,SERCOM1_TE_ECHO,GPIO,Digital,Out,Low,,,NORMAL
 13,PA04,,Available,,,,,,NORMAL
 14,PA05,,Available,,,,,,NORMAL
 15,PA06,,Available,,,,,,NORMAL
@@ -49,4 +49,4 @@ Pin Number,Pin ID,Custom Name,Function,Mode, Direction,Latch,Pull Up,Pull Down,D
 61,PB00,SERCOM5_TE_A,GPIO,Digital,Out,Low,,,NORMAL
 62,PB01,SERCOM5_RX,SERCOM5_PAD3,Digital,High Impedance,n/a,No,No,NORMAL
 63,PB02,SERCOM5_TX,SERCOM5_PAD0,Digital,High Impedance,n/a,No,No,NORMAL
-64,PB03,,Available,,,,,,NORMAL
+64,PB03,TP0,GPIO,Digital,Out,Low,,,NORMAL

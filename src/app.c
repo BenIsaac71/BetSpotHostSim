@@ -3,6 +3,7 @@
 #include "bs_uarts.h"
 #include "definitions.h"
 #include "osal/osal_freertos.h"
+#include "port/plib_port.h"
 
 // *****************************************************************************
 APP_DATA appData;
@@ -211,7 +212,8 @@ static void APP_State_Service_Tasks_Test(void)
     bs_msg_buf_t *p_msg;
     bs_uart_t *p_bs_uart_master = BS_UART_GetObject(BS_UART_USART1_ID);
 
-    for (int i = 0; i < NUMBER_OF_SLAVES; i++)
+    //for (int i = 0; i < NUMBER_OF_SLAVES; i++)
+    int i = 0;
     {
         printu("M->S%d\n", i);
 
@@ -238,6 +240,7 @@ static void APP_State_Service_Tasks_Test(void)
             BS_UART_BuildMessage(p_bs_uart_slave->p_msg_buf, BS_OP_SET_TEST, MASTER_ADDRESS, p_bs_uart_slave->addr, (uint8_t *)&test_rsp, sizeof(test_rsp));
             // Send response back to sender
             BS_UART_SendMessage(p_bs_uart_slave);
+            BS_UART_BlockWriteComplete(p_bs_uart_slave);
 
         }
         else

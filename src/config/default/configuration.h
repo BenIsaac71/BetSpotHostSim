@@ -118,23 +118,17 @@ extern "C" {
 /* USART Driver Instance 2 Configuration Options */
 #define DRV_USART_INDEX_2                  2
 #define DRV_USART_CLIENTS_NUMBER_IDX2      1
-#define DRV_USART_XMIT_DMA_CH_IDX2         SYS_DMA_CHANNEL_4
-#define DRV_USART_RCV_DMA_CH_IDX2          SYS_DMA_CHANNEL_5
-#define DRV_USART_QUEUE_SIZE_IDX2          8
+#define DRV_USART_QUEUE_SIZE_IDX2          5
 
 /* USART Driver Instance 1 Configuration Options */
 #define DRV_USART_INDEX_1                  1
 #define DRV_USART_CLIENTS_NUMBER_IDX1      1
-#define DRV_USART_XMIT_DMA_CH_IDX1         SYS_DMA_CHANNEL_2
-#define DRV_USART_RCV_DMA_CH_IDX1          SYS_DMA_CHANNEL_3
-#define DRV_USART_QUEUE_SIZE_IDX1          8
+#define DRV_USART_QUEUE_SIZE_IDX1          5
 
 /* USART Driver Instance 0 Configuration Options */
 #define DRV_USART_INDEX_0                  0
 #define DRV_USART_CLIENTS_NUMBER_IDX0      1
-#define DRV_USART_XMIT_DMA_CH_IDX0         SYS_DMA_CHANNEL_0
-#define DRV_USART_RCV_DMA_CH_IDX0          SYS_DMA_CHANNEL_1
-#define DRV_USART_QUEUE_SIZE_IDX0          8
+#define DRV_USART_QUEUE_SIZE_IDX0          5
 
 /* USART Driver Global Configuration Options */
 #define DRV_USART_INSTANCES_NUMBER         3
