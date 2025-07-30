@@ -105,6 +105,8 @@ static const DRV_USART_INTERRUPT_SOURCES drvUSART2InterruptSources =
    .intSources.multi.usartErrorInt        = (int32_t)SERCOM5_OTHER_IRQn,        
     /* DMA Tx interrupt line */
     .intSources.multi.dmaTxChannelInt      = (int32_t)DMAC_2_IRQn,
+    /* DMA Rx interrupt line */
+    .intSources.multi.dmaRxChannelInt      = (int32_t)DMAC_OTHER_IRQn,
 };
 
 static const DRV_USART_INIT drvUsart2InitData =
@@ -121,7 +123,9 @@ static const DRV_USART_INIT drvUsart2InitData =
 
     .usartTransmitAddress = (void *)&(SERCOM5_REGS->USART_INT.SERCOM_DATA),
 
-    .dmaChannelReceive = SYS_DMA_CHANNEL_NONE,
+    .dmaChannelReceive = DRV_USART_RCV_DMA_CH_IDX2,
+
+    .usartReceiveAddress = (void *)&(SERCOM5_REGS->USART_INT.SERCOM_DATA),
 
     /* Combined size of transmit and receive buffer objects */
     .bufferObjPoolSize = DRV_USART_QUEUE_SIZE_IDX2,
@@ -181,6 +185,8 @@ static const DRV_USART_INTERRUPT_SOURCES drvUSART1InterruptSources =
    .intSources.multi.usartErrorInt        = (int32_t)SERCOM4_OTHER_IRQn,        
     /* DMA Tx interrupt line */
     .intSources.multi.dmaTxChannelInt      = (int32_t)DMAC_1_IRQn,
+    /* DMA Rx interrupt line */
+    .intSources.multi.dmaRxChannelInt      = (int32_t)DMAC_OTHER_IRQn,
 };
 
 static const DRV_USART_INIT drvUsart1InitData =
@@ -197,7 +203,9 @@ static const DRV_USART_INIT drvUsart1InitData =
 
     .usartTransmitAddress = (void *)&(SERCOM4_REGS->USART_INT.SERCOM_DATA),
 
-    .dmaChannelReceive = SYS_DMA_CHANNEL_NONE,
+    .dmaChannelReceive = DRV_USART_RCV_DMA_CH_IDX1,
+
+    .usartReceiveAddress = (void *)&(SERCOM4_REGS->USART_INT.SERCOM_DATA),
 
     /* Combined size of transmit and receive buffer objects */
     .bufferObjPoolSize = DRV_USART_QUEUE_SIZE_IDX1,
@@ -257,6 +265,8 @@ static const DRV_USART_INTERRUPT_SOURCES drvUSART0InterruptSources =
    .intSources.multi.usartErrorInt        = (int32_t)SERCOM1_OTHER_IRQn,        
     /* DMA Tx interrupt line */
     .intSources.multi.dmaTxChannelInt      = (int32_t)DMAC_0_IRQn,
+    /* DMA Rx interrupt line */
+    .intSources.multi.dmaRxChannelInt      = (int32_t)DMAC_3_IRQn,
 };
 
 static const DRV_USART_INIT drvUsart0InitData =
@@ -273,7 +283,9 @@ static const DRV_USART_INIT drvUsart0InitData =
 
     .usartTransmitAddress = (void *)&(SERCOM1_REGS->USART_INT.SERCOM_DATA),
 
-    .dmaChannelReceive = SYS_DMA_CHANNEL_NONE,
+    .dmaChannelReceive = DRV_USART_RCV_DMA_CH_IDX0,
+
+    .usartReceiveAddress = (void *)&(SERCOM1_REGS->USART_INT.SERCOM_DATA),
 
     /* Combined size of transmit and receive buffer objects */
     .bufferObjPoolSize = DRV_USART_QUEUE_SIZE_IDX0,

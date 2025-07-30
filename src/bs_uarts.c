@@ -383,7 +383,7 @@ static void usartEventHandler(DRV_USART_BUFFER_EVENT event,
         if (bufferHandle == p_bs_uart->rxBufferHandle)
         {
 
-            int bytes_received = DRV_USART_BufferCompletedBytesGet(p_bs_uart->rxBufferHandle);
+            int bytes_received = 10;//DRV_USART_BufferCompletedBytesGet(p_bs_uart->rxBufferHandle);
 
             // Check if the last received buffer is valid
             uint32_t current_buffer_index = (p_bs_uart->write_index - 1) & FIFO_MASK;
@@ -557,7 +557,7 @@ void BS_USART_Initialize(void)
         DRV_USART_BufferEventHandlerSet(p_bs_uart->huart, usartEventHandler, (uintptr_t)p_bs_uart);
 
         // Enable RX interrupt for idle detection on data is received over dma
-        // p_bs_uart->sercom_regs->USART_INT.SERCOM_INTENSET = (uint8_t)SERCOM_USART_INT_INTFLAG_RXC_Msk;
+        p_bs_uart->sercom_regs->USART_INT.SERCOM_INTENSET = (uint8_t)SERCOM_USART_INT_INTFLAG_RXC_Msk;
 
         // Start RX - store the buffer handle
         bs_msg_buf_t *first_buffer = GetNextWriteBuffer(p_bs_uart);

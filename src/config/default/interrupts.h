@@ -69,6 +69,8 @@ void xPortSysTickHandler (void);
 void DMAC_0_InterruptHandler (void);
 void DMAC_1_InterruptHandler (void);
 void DMAC_2_InterruptHandler (void);
+void DMAC_3_InterruptHandler (void);
+void DMAC_OTHER_InterruptHandler (void);
 void SERCOM1_USART_InterruptHandler (void);
 void SERCOM1_USART_InterruptHandlerTXC (void);
 void SERCOM1_USART_InterruptHandlerRXC (void);

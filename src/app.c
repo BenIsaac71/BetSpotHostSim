@@ -309,7 +309,7 @@ static void APP_State_Service_Tasks_TestB(void)
 
         TP4_Set();
         // empty fifo test
-        while (BS_UART_PeekRxPacket(p_bs_uart_slave, &p_msg, BS_OP_SET_TEST, 10) == pdPASS)
+        //while (BS_UART_PeekRxPacket(p_bs_uart_slave, &p_msg, BS_OP_SET_TEST, 10) == pdPASS)
             ;
         TP4_Clear();
 
@@ -319,25 +319,25 @@ static void APP_State_Service_Tasks_TestB(void)
             BS_UART_BuildMessage(p_bs_uart_master->p_msg_buf, BS_OP_SET_TEST, SLAVE_ADDRESS + i, MASTER_ADDRESS, (uint8_t *)&test_msg, sizeof(test_msg));
             BS_UART_SendMessage(p_bs_uart_master);
             BS_UART_BlockWriteComplete(p_bs_uart_master);
-            vTaskDelay(2);
+            //vTaskDelay(2);
         }
 
         TP4_Set();
         // Slave receives messages from master
-        while (BS_UART_PeekRxPacket(p_bs_uart_slave, &p_msg, BS_OP_SET_TEST, 10) == pdPASS)
+        while (BS_UART_PeekRxPacket(p_bs_uart_slave, &p_msg, BS_OP_SET_TEST, 1) == pdPASS)
         {
             BS_UART_PrintMessage(p_msg);
             // Advance the FIFO tail pointer
             BS_UART_AdvanceRxPacket(p_bs_uart_slave);
-            // Set response
+            //vTaskDelay(2);
         }
         TP4_Clear();
-
+        vTaskDelay(1);
         printu("\n");
     }
     test_count = test_count + 0x10;
     printu("\n\n");
-    vTaskDelay(50);
+    vTaskDelay(5);
 }
 
 // *****************************************************************************
@@ -348,7 +348,7 @@ void APP_Tasks(void)
     case APP_STATE_INIT:
         vTaskDelay(2000); // Allow time for system initialization
         printu("Hello from APP_Tasks!\n");
-        appData.state = APP_STATE_TEST_A; // For testing
+        appData.state = APP_STATE_TEST_B; // For testing
         // appData.state = APP_STATE_SERVICE_TASKS;
         break;
     case APP_STATE_SERVICE_TASKS:

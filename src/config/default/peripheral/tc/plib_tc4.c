@@ -83,7 +83,7 @@ void TC4_TimerInitialize( void )
     }
 
     /* Configure counter mode & prescaler */
-    TC4_REGS->COUNT8.TC_CTRLA = TC_CTRLA_MODE_COUNT8 | TC_CTRLA_PRESCALER_DIV256 | TC_CTRLA_PRESCSYNC_PRESC ;
+    TC4_REGS->COUNT8.TC_CTRLA = TC_CTRLA_MODE_COUNT8 | TC_CTRLA_PRESCALER_DIV8 | TC_CTRLA_PRESCSYNC_PRESC ;
 
     /* Configure in Match Frequency Mode */
     TC4_REGS->COUNT8.TC_WAVE = (uint8_t)TC_WAVE_WAVEGEN_MPWM;
@@ -91,7 +91,7 @@ void TC4_TimerInitialize( void )
     /* Configure timer one shot mode */
     TC4_REGS->COUNT8.TC_CTRLBSET = (uint8_t)TC_CTRLBSET_ONESHOT_Msk;
     /* Configure timer period */
-    TC4_REGS->COUNT8.TC_CC[0U] = 45U;
+    TC4_REGS->COUNT8.TC_CC[0U] = 149U;
 
     /* Clear all interrupt flags */
     TC4_REGS->COUNT8.TC_INTFLAG = (uint8_t)TC_INTFLAG_Msk;
@@ -135,7 +135,7 @@ void TC4_TimerStop( void )
 
 uint32_t TC4_TimerFrequencyGet( void )
 {
-    return (uint32_t)(234375U);
+    return (uint32_t)(7500000U);
 }
 
 void TC4_TimerCommandSet(TC_COMMAND command)
