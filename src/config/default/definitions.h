@@ -69,6 +69,7 @@
 #include "peripheral/port/plib_port.h"
 #include "peripheral/clock/plib_clock.h"
 #include "peripheral/nvic/plib_nvic.h"
+#include "peripheral/dmac/plib_dmac.h"
 #include "peripheral/cmcc/plib_cmcc.h"
 #include "peripheral/sercom/usart/plib_sercom5_usart.h"
 #include "peripheral/sercom/usart/plib_sercom4_usart.h"
@@ -79,7 +80,6 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "app.h"
-#include "peripheral/pac/plib_pac.h"
 
 
 

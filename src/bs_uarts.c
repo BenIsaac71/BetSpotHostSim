@@ -5,6 +5,7 @@
 #include "interrupts.h"
 #include "port/plib_port.h"
 #include "string.h"
+#include "peripheral/pac/plib_pac.h"
 
 // *****************************************************************************
 // Message buffer and FIFO definitions
