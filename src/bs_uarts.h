@@ -72,15 +72,12 @@ typedef struct
 } bs_uart_t;
 
 // *****************************************************************************
+void BS_USART_SetBank(BS_USART_BANK bank);
+
 bs_uart_t *BS_UART_GetObject(BS_UART_ID usart_id);
 
-bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_packet,
-                          BS_OP_t expected_op, uint32_t timeout_ms);
-void BS_UART_AdvanceRxPacket(bs_uart_t *p_bs_uart);
-
 void BS_UART_SendMessage(bs_uart_t *p_bs_uart);
-void BS_UART_BuildMessage(bs_msg_buf_t *p_msg, BS_OP_t op, uint8_t to_addr,
-                          uint8_t from_addr, uint8_t *data, uint8_t data_len);
+void BS_UART_BuildMessage(bs_msg_buf_t *p_msg, BS_OP_t op, uint8_t to_addr, uint8_t from_addr, uint8_t *data, uint8_t data_len);
 
 void print_hex_data(const void *data, size_t size);
 char *bs_op_to_string(BS_OP_t op);
@@ -88,6 +85,9 @@ char *bs_error_to_string(BS_ERROR_t error);
 void BS_UART_PrintMessage(bs_msg_buf_t *p_msg);
 
 void BS_UART_BlockWriteComplete(bs_uart_t *p_bs_uart);
+
+void BS_UART_AdvanceRxPacket(bs_uart_t *p_bs_uart);
+bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_msg, BS_OP_t expected_op, uint32_t timeout_ms);
 
 void BS_USART_Initialize(void);
 

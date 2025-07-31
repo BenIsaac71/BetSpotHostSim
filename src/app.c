@@ -6,13 +6,13 @@
 #include "port/plib_port.h"
 
 // *****************************************************************************
-APP_DATA appData;
+static APP_DATA appData;
 
 QueueHandle_t master_message_queueHandle;
 QueueHandle_t master_response_queueHandle;
 
 // *****************************************************************************
-void cmd_com_test(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+static void cmd_com_test(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
     // Parse the first argument (count)
     const char *arg1 = argv[0];
@@ -28,7 +28,7 @@ void cmd_com_test(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 }
 
 // *****************************************************************************
-void cmd_set_reset_registry(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+static void cmd_set_reset_registry(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
     bs_multicast_set_messages_t msg =
         {
@@ -39,7 +39,7 @@ void cmd_set_reset_registry(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 }
 
 // *****************************************************************************
-void cmd_set_sensor_parameters(SYS_CMD_DEVICE_NODE *pCmdIO, int argc,
+static void cmd_set_sensor_parameters(SYS_CMD_DEVICE_NODE *pCmdIO, int argc,
                                char **argv)
 {
     bs_multicast_set_messages_t msg =
@@ -62,7 +62,7 @@ void cmd_set_sensor_parameters(SYS_CMD_DEVICE_NODE *pCmdIO, int argc,
 }
 
 // *****************************************************************************
-void cmd_set_sensor_mode(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+static void cmd_set_sensor_mode(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
     bs_multicast_set_messages_t msg =
         {
@@ -74,7 +74,7 @@ void cmd_set_sensor_mode(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 }
 
 // *****************************************************************************
-void cmd_set_led_colors(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+static void cmd_set_led_colors(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
     bs_multicast_set_messages_t msg =
         {
@@ -86,7 +86,7 @@ void cmd_set_led_colors(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 }
 
 // *****************************************************************************
-void cmd_get_registry(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+static void cmd_get_registry(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
     bs_multicast_get_messages_t msg =
         {
@@ -97,7 +97,7 @@ void cmd_get_registry(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 }
 
 // *****************************************************************************
-void cmd_get_sensor_values(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+static void cmd_get_sensor_values(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
     bs_multicast_get_messages_t msg =
         {
@@ -108,7 +108,7 @@ void cmd_get_sensor_values(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 }
 
 // *****************************************************************************
-void cmd_get_sensor_state(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+static void cmd_get_sensor_state(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
     bs_multicast_get_messages_t msg =
         {
@@ -120,21 +120,21 @@ void cmd_get_sensor_state(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 }
 
 // *****************************************************************************
-void cmd_test_a(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+static void cmd_test_a(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
     // This command is used to test the A state
     appData.state = APP_STATE_TEST_A;
 }
 
 // *****************************************************************************
-void cmd_test_b(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+static void cmd_test_b(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
     // This command is used to test the B state
     appData.state = APP_STATE_TEST_B;
 }
 
 // *****************************************************************************
-void cmd_idle(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+static void cmd_idle(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
     // This command does nothing and is used to keep the application in idle state
     appData.state = APP_STATE_SERVICE_TASKS;
@@ -143,18 +143,17 @@ void cmd_idle(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 // *****************************************************************************
 static const SYS_CMD_DESCRIPTOR comm_cmds[] =
     {
-        {"ctst", cmd_com_test, ": Comm test command      "},
-        {"sreg", cmd_set_reset_registry, ": Reset bet spot registry"},
-        {"spar", cmd_set_sensor_parameters, ": Set sensor parameters  "},
-        {"smod", cmd_set_sensor_mode, ": Set sensor mode        "},
-        {"sled", cmd_set_led_colors, ": Set leds color         "},
-        {"greg", cmd_get_registry, ": Get bet spot registry  "},
-        {"gval", cmd_get_sensor_values, ": Get sensor values      "},
-        {"gsta", cmd_get_sensor_state, ": Get sensor state       "},
-        {"tsta", cmd_test_a, ": Test A                 "},
-        {"tstb", cmd_test_b, ": Test B                 "},
-        {"idle", cmd_idle, ": Idle test looping      "}
-    };
+        {"ct", cmd_com_test, ": Comm test command      "},
+        {"sr", cmd_set_reset_registry, ": Reset bet spot registry"},
+        {"sp", cmd_set_sensor_parameters, ": Set sensor parameters  "},
+        {"sm", cmd_set_sensor_mode, ": Set sensor mode        "},
+        {"sl", cmd_set_led_colors, ": Set leds color         "},
+        {"gr", cmd_get_registry, ": Get bet spot registry  "},
+        {"gv", cmd_get_sensor_values, ": Get sensor values      "},
+        {"gs", cmd_get_sensor_state, ": Get sensor state       "},
+        {"ta", cmd_test_a, ": Test A                 "},
+        {"tb", cmd_test_b, ": Test B                 "},
+        {"id", cmd_idle, ": Idle test looping      "}};
 
 // *****************************************************************************
 static void APP_State_Service_Tasks(void)
@@ -241,15 +240,15 @@ static void APP_State_Service_Tasks_TestA(void)
 
     for (int i = 0; i < NUMBER_OF_SLAVES; i++)
     {
-        printu("M->S%d\n", i);
+        uint8_t slave_address = SLAVE_ADDRESS + i;
 
         bs_test_message_t test_msg = {.count = test_count};
-        BS_UART_BuildMessage(p_bs_uart_master->p_msg_buf, BS_OP_SET_TEST, SLAVE_ADDRESS + i, MASTER_ADDRESS, (uint8_t *)&test_msg, sizeof(test_msg));
+        BS_UART_BuildMessage(p_bs_uart_master->p_msg_buf, BS_OP_SET_TEST, slave_address, MASTER_ADDRESS, (uint8_t *)&test_msg, sizeof(test_msg));
         BS_UART_SendMessage(p_bs_uart_master);
 
         BS_UART_BlockWriteComplete(p_bs_uart_master);
 
-        bs_uart_t *p_bs_uart_slave = BS_UART_GetObject(i + 1);
+        bs_uart_t *p_bs_uart_slave = BS_UART_GetObject(slave_address);
 
         // Slave receives messages from master
         if (BS_UART_PeekRxPacket(p_bs_uart_slave, &p_msg, BS_OP_SET_TEST, 100) == pdPASS)
@@ -257,8 +256,7 @@ static void APP_State_Service_Tasks_TestA(void)
             BS_UART_PrintMessage(p_msg);
             bs_test_message_t test_rsp =
                 {
-                    .count = ((bs_test_message_t *)p_msg->data)->count |
-                             p_bs_uart_slave->addr};
+                    .count = ((bs_test_message_t *)p_msg->data)->count + slave_address};
             // Advance the FIFO tail pointer
             BS_UART_AdvanceRxPacket(p_bs_uart_slave);
 
@@ -270,10 +268,10 @@ static void APP_State_Service_Tasks_TestA(void)
         }
         else
         {
-            printu("No message received from S%d\n", i);
+            printu("No message received from M\n");
+            vTaskDelay(5000);
         }
 
-        printu("S%d->M\n", i);
         // Master receives messages from slave
         if (BS_UART_PeekRxPacket(p_bs_uart_master, &p_msg, BS_OP_SET_TEST, 100) == pdPASS)
         {
@@ -285,12 +283,10 @@ static void APP_State_Service_Tasks_TestA(void)
         {
             printu("No message received from S%d\n", i);
         }
-        printu("\n");
-        vTaskDelay(100);
     }
-    test_count = test_count + 0x10;
+    test_count++;
     printu("\n\n");
-    vTaskDelay(100);
+    vTaskDelay(1000);
 }
 
 // *****************************************************************************
@@ -303,53 +299,49 @@ static void APP_State_Service_Tasks_TestB(void)
 
     for (int i = 0; i < NUMBER_OF_SLAVES; i++)
     {
-        printu("M->S%d\n", i);
-
         bs_uart_t *p_bs_uart_slave = BS_UART_GetObject(SLAVE_ADDRESS + i);
 
-        TP4_Set();
         // empty fifo test
-        //while (BS_UART_PeekRxPacket(p_bs_uart_slave, &p_msg, BS_OP_SET_TEST, 10) == pdPASS)
-            ;
-        TP4_Clear();
+        // while (BS_UART_PeekRxPacket(p_bs_uart_slave, &p_msg, BS_OP_SET_TEST, 10) == pdPASS);
 
-        for (int j = 0; j < 6; j++)
+        for (int j = 0; j < 4; j++)
         {
-            bs_test_message_t test_msg = {.count = test_count + j};
+            TP4_Set();
+            bs_test_message_t test_msg = {.count = test_count};
             BS_UART_BuildMessage(p_bs_uart_master->p_msg_buf, BS_OP_SET_TEST, SLAVE_ADDRESS + i, MASTER_ADDRESS, (uint8_t *)&test_msg, sizeof(test_msg));
             BS_UART_SendMessage(p_bs_uart_master);
             BS_UART_BlockWriteComplete(p_bs_uart_master);
-            //vTaskDelay(2);
+            test_count++;
+            TP4_Clear();
         }
 
-        TP4_Set();
         // Slave receives messages from master
-        while (BS_UART_PeekRxPacket(p_bs_uart_slave, &p_msg, BS_OP_SET_TEST, 1) == pdPASS)
+        while (BS_UART_PeekRxPacket(p_bs_uart_slave, &p_msg, BS_OP_SET_TEST, 10) == pdPASS)
         {
+            TP4_Set();
             BS_UART_PrintMessage(p_msg);
             // Advance the FIFO tail pointer
             BS_UART_AdvanceRxPacket(p_bs_uart_slave);
-            //vTaskDelay(2);
+            TP4_Clear();
         }
-        TP4_Clear();
-        vTaskDelay(1);
-        printu("\n");
     }
-    test_count = test_count + 0x10;
+
     printu("\n\n");
-    vTaskDelay(5);
+    vTaskDelay(1000);
 }
 
 // *****************************************************************************
 void APP_Tasks(void)
 {
+
     switch (appData.state)
     {
     case APP_STATE_INIT:
-        vTaskDelay(2000); // Allow time for system initialization
+        vTaskDelay(4000); // Allow time for system initialization
         printu("Hello from APP_Tasks!\n");
-        appData.state = APP_STATE_TEST_B; // For testing
-        // appData.state = APP_STATE_SERVICE_TASKS;
+        // appData.state = APP_STATE_TEST_A;
+        // appData.state = APP_STATE_TEST_B;
+        appData.state = APP_STATE_SERVICE_TASKS;
         break;
     case APP_STATE_SERVICE_TASKS:
         APP_State_Service_Tasks();

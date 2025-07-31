@@ -10,8 +10,8 @@
 // *****************************************************************************
 // Message buffer and FIFO definitions
 #define DATA_LEN 1
-bs_msg_buf_t tx_msg_buf_master = {0};
-bs_msg_buf_t rx_msg_buf_slave = {0};
+static bs_msg_buf_t tx_msg_buf_master = {0};
+static bs_msg_buf_t tx_msg_buf_slave[NUMBER_OF_SLAVES] = {0};
 
 typedef struct
 {
@@ -21,7 +21,7 @@ typedef struct
 
 // *****************************************************************************
 // BSC USART object initialization
-bs_uart_t bs_usart_objs[BS_UART_MAX] =
+static bs_uart_t bs_usart_objs[BS_UART_MAX] =
     {
         {
             .addr = MASTER_ADDRESS,
@@ -35,21 +35,20 @@ bs_uart_t bs_usart_objs[BS_UART_MAX] =
             .bs_usart_id = BS_UART_USART4_ID,
             .sercom_regs = SERCOM4_REGS,
             .te_pins = {SERCOM4_TE_A_PIN, SERCOM4_TE_B_PIN},
-            .p_msg_buf = &rx_msg_buf_slave,
+            .p_msg_buf = &tx_msg_buf_slave[0],
         },
         {
             .addr = SLAVE_ADDRESS + 1,
             .bs_usart_id = BS_UART_USART5_ID,
             .sercom_regs = SERCOM5_REGS,
             .te_pins = {SERCOM5_TE_A_PIN, SERCOM5_TE_B_PIN},
-            .p_msg_buf = &rx_msg_buf_slave,
+            .p_msg_buf = &tx_msg_buf_slave[1],
         }
 
 };
 
-static BS_USART_BANK current_bank = BS_USART_BANK_A;
-
 // *****************************************************************************
+static BS_USART_BANK current_bank = BS_USART_BANK_A;
 void BS_USART_SetBank(BS_USART_BANK bank)
 {
     if (bank == BS_USART_BANK_A)
@@ -182,14 +181,24 @@ static void MessageSetCRC(bs_msg_buf_t *p_msg)
     *crc_location = crc;
 }
 
+static bool MessageCheckCRC(bs_msg_buf_t *p_msg)
+{
+    // Calculate CRC
+    uint32_t crc = MessageCalculateCRC(p_msg);
+
+    // Check if the calculated CRC matches the stored CRC
+    uint32_t *crc_location = (uint32_t *)&p_msg->data[p_msg->data_len];
+    return (*crc_location == crc);
+}
+
 // *****************************************************************************
 // Send message function
 void BS_UART_SendMessage(bs_uart_t *p_bs_uart)
 {
     // calculate CRC
-    bs_msg_buf_t *tx_buffer = p_bs_uart->p_msg_buf;
-    MessageSetCRC(tx_buffer);
-    uint32_t actual_length = BS_MESSAGE_LEN(tx_buffer->data_len);
+    bs_msg_buf_t *p_msg = p_bs_uart->p_msg_buf;
+    MessageSetCRC(p_msg);
+    uint32_t actual_length = BS_MESSAGE_LEN(p_msg->data_len);
 
     // Set TE pin
     BS_USART_TE_Set(p_bs_uart);
@@ -198,7 +207,7 @@ void BS_UART_SendMessage(bs_uart_t *p_bs_uart)
         (uint8_t)SERCOM_USART_INT_INTFLAG_TXC_Msk;
 
     // Send the message
-    DRV_USART_WriteBufferAdd(p_bs_uart->huart, (void *)tx_buffer, actual_length, &p_bs_uart->txBufferHandle);
+    DRV_USART_WriteBufferAdd(p_bs_uart->huart, (void *)p_msg, actual_length, &p_bs_uart->txBufferHandle);
     __NOP();
 }
 
@@ -303,7 +312,7 @@ char *bs_error_to_string(BS_ERROR_t error)
 // *****************************************************************************
 void BS_UART_PrintMessage(bs_msg_buf_t *p_msg)
 {
-    printu("%02X>%s:", p_msg->from_addr, bs_op_to_string(p_msg->op));
+    printu("%02X>%02X:%s:", p_msg->from_addr, p_msg->to_addr, bs_op_to_string(p_msg->op));
     print_hex_data(&p_msg->data, p_msg->data_len);
 }
 
@@ -329,10 +338,10 @@ void BS_UART_AdvanceRxPacket(bs_uart_t *p_bs_uart)
     p_bs_uart->read_index = (p_bs_uart->read_index + 1) & FIFO_MASK;
 }
 
-bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_packet,
-                          BS_OP_t expected_op, uint32_t timeout_ms)
+// *****************************************************************************
+bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_msg, BS_OP_t expected_op, uint32_t timeout_ms)
 {
-    if (!p_bs_uart || !pp_packet)
+    if (!p_bs_uart || !pp_msg)
         return false;
 
     // Check if FIFO is empty
@@ -343,17 +352,19 @@ bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_packet,
     if (fifo_count(p_bs_uart) > 0)
     {
         bs_msg_buf_t *packet_ptr = &p_bs_uart->rx_buffers[p_bs_uart->read_index];
-        if ((expected_op == BS_OP_ANY) || (packet_ptr->op == expected_op))
+        if (((expected_op == BS_OP_ANY) || (packet_ptr->op == expected_op)) &&
+            (MessageCheckCRC(packet_ptr)))
         {
-            *pp_packet = packet_ptr;
+            *pp_msg = packet_ptr;
             return true;
         }
         BS_UART_AdvanceRxPacket(p_bs_uart);
     }
 
-    *pp_packet = NULL;
+    *pp_msg = NULL;
     return false;
 }
+
 // *****************************************************************************
 static bs_msg_buf_t *GetNextWriteBuffer(bs_uart_t *p_bs_uart)
 {
@@ -362,7 +373,7 @@ static bs_msg_buf_t *GetNextWriteBuffer(bs_uart_t *p_bs_uart)
     {
         printu("FIFO OVERFLOW:\n");
         uint32_t prev_write = (p_bs_uart->write_index - 1) & FIFO_MASK;
-        return &p_bs_uart->rx_buffers[prev_write];//reuse the last buffer
+        return &p_bs_uart->rx_buffers[prev_write]; // reuse the last buffer
     }
 
     bs_msg_buf_t *buffer = &p_bs_uart->rx_buffers[p_bs_uart->write_index];
@@ -383,22 +394,23 @@ static void usartEventHandler(DRV_USART_BUFFER_EVENT event,
         if (bufferHandle == p_bs_uart->rxBufferHandle)
         {
 
-            int bytes_received = 10;//DRV_USART_BufferCompletedBytesGet(p_bs_uart->rxBufferHandle);
+            // int bytes_received = DRV_USART_BufferCompletedBytesGet(p_bs_uart->rxBufferHandle); //This only work for usart interrupt mode
+            int bytes_received = DMAC_ChannelGetTransferredCount(DRV_USART_RCV_DMA_CH_IDX0 + p_bs_uart->bs_usart_id); // assumes channels are in order
 
-            // Check if the last received buffer is valid
+            //  Check if the last received buffer is valid
             uint32_t current_buffer_index = (p_bs_uart->write_index - 1) & FIFO_MASK;
-            bs_msg_buf_t *packet_ptr = &p_bs_uart->rx_buffers[current_buffer_index];
-            if ((bytes_received >= BS_MESSAGE_META_SIZE) &&
-                (packet_ptr->stx == BS_MESSAGE_STX) &&
-                ((packet_ptr->to_addr == p_bs_uart->addr) || (packet_ptr->to_addr == GLOBAL_ADDRESS)) &&
-                (bytes_received == BS_MESSAGE_LEN(packet_ptr->data_len)))
+            bs_msg_buf_t *p_msg = &p_bs_uart->rx_buffers[current_buffer_index];
+            if (
+                (p_msg->stx == BS_MESSAGE_STX) &&
+                ((p_msg->to_addr == p_bs_uart->addr) || (p_msg->to_addr == GLOBAL_ADDRESS)) &&
+                ((bytes_received == BS_MESSAGE_LEN(p_msg->data_len)) || (bytes_received == BS_MESSAGE_LEN(p_msg->data_len) - 1)) // DMA hw can report n or n -1 when xfer aborted
+            )
             {
-                // RX Complete - process received data
-                // Get next buffer to store new read
+                // Valid packet, get next buffer to store new read
                 bs_msg_buf_t *next_buffer = GetNextWriteBuffer(p_bs_uart);
                 DRV_USART_ReadBufferAdd(p_bs_uart->huart, next_buffer, sizeof(bs_msg_buf_t), &p_bs_uart->rxBufferHandle);
 
-                // Valid packet received for me, signal through semaphore
+                // Signal valid packet to the application
                 BaseType_t xHigherPriorityTaskWoken = pdFALSE;
                 xSemaphoreGiveFromISR(p_bs_uart->data_semaphore,
                                       &xHigherPriorityTaskWoken);
@@ -406,8 +418,8 @@ static void usartEventHandler(DRV_USART_BUFFER_EVENT event,
             }
             else
             {
-                // reuse the current buffer for next read
-                DRV_USART_ReadBufferAdd(p_bs_uart->huart, packet_ptr, sizeof(bs_msg_buf_t), &p_bs_uart->rxBufferHandle);
+                // invalid packet, reuse the current buffer for next read
+                DRV_USART_ReadBufferAdd(p_bs_uart->huart, p_msg, sizeof(bs_msg_buf_t), &p_bs_uart->rxBufferHandle);
             }
         }
         else
@@ -434,21 +446,31 @@ static void usartEventHandler(DRV_USART_BUFFER_EVENT event,
 
 void CRC_Test(void)
 {
-    uint8_t test_data[] = {0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0, 0xff};
+    static uint8_t test_data[60] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF};
+    static int len = sizeof(test_data) - 4;
+
+    printu("Len:%d, Data:", len);
+    print_hex_data(test_data, len);
+
     uint32_t crc;
 
-    int len = sizeof(test_data);
-
-    // Software reference
+    TP0_Set();
     if (CRC_SW(test_data, len, 0xFFFFFFFF, &crc))
     {
         printu("SW:  0x%08lX\n", crc ^ 0xFFFFFFFF);
     }
+    TP0_Clear();
+
     // Combine SW + DSU (first half SW, second half DSU)
+    TP1_Set();
     if (CRC_HW(test_data, len, 0xFFFFFFFF, &crc))
     {
         printu("HW:  0x%08lX\n", crc ^ 0xFFFFFFFF);
     }
+    TP1_Clear();
+
+    test_data[0]++;
+    len = sizeof(test_data) - 4 + (test_data[0] & 0x03); // Make sure length is not a multiple of 4
 
     printu("\n\n");
 }
@@ -457,26 +479,25 @@ void CRC_Test(void)
 // Timer based IDLE detection handlers for USARTS
 static void SERCOM_USART_IdleHandler(bs_uart_t *p_bs_uart)
 {
+    TP3_Set();
     // call event handler to signal read complete and restart next read
     usartEventHandler(DRV_USART_BUFFER_EVENT_COMPLETE, p_bs_uart->rxBufferHandle, (uintptr_t)p_bs_uart);
 
     // abort the outstanding read
     DRV_USART_ReadAbort(p_bs_uart->huart);
+    TP3_Clear();
 }
 
 static void SERCOM_USART1_IdleHandler(TC_TIMER_STATUS status, uintptr_t context)
 {
-    TP1_Toggle();
     SERCOM_USART_IdleHandler((bs_uart_t *)context);
 }
 static void SERCOM_USART4_IdleHandler(TC_TIMER_STATUS status, uintptr_t context)
 {
-    TP2_Toggle();
     SERCOM_USART_IdleHandler((bs_uart_t *)context);
 }
 static void SERCOM_USART5_IdleHandler(TC_TIMER_STATUS status, uintptr_t context)
 {
-    TP3_Toggle();
     SERCOM_USART_IdleHandler((bs_uart_t *)context);
 }
 
@@ -511,32 +532,36 @@ void SERCOM5_USART_InterruptHandlerTXC(void)
     SERCOM_USART_InterruptHandlerTXC(&bs_usart_objs[BS_UART_USART5_ID]);
 }
 
-#
 // *****************************************************************************
 // RXC interrupt handlers for SERCOM USARTS
 void SERCOM1_USART_InterruptHandlerRXC(void)
 {
+    TP0_Set();
     TC1_TimerStart();
-    TP0_Toggle();
     SERCOM1_USART_InterruptHandler();
+    TP0_Clear();
 }
+
 void SERCOM4_USART_InterruptHandlerRXC(void)
 {
+    TP1_Set();
     TC4_TimerStart();
-    TP0_Toggle();
     SERCOM4_USART_InterruptHandler();
+    TP1_Set();
 }
 void SERCOM5_USART_InterruptHandlerRXC(void)
 {
+    TP2_Set();
     TC5_TimerStart();
-    TP0_Toggle();
     SERCOM5_USART_InterruptHandler();
+    TP2_Clear();
 }
 
 // *****************************************************************************
 void BS_USART_Initialize(void)
 {
     CRC_Initialize();
+
     // Timer callbacks for idle handlers
     TC1_TimerCallbackRegister(SERCOM_USART1_IdleHandler, (uintptr_t)BS_UART_GetObject(BS_UART_USART1_ID));
     TC4_TimerCallbackRegister(SERCOM_USART4_IdleHandler, (uintptr_t)BS_UART_GetObject(BS_UART_USART4_ID));

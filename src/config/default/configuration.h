@@ -82,10 +82,10 @@ extern "C" {
 #define SYS_CONSOLE_INDEX_0                       0
 
 /* RX buffer size has one additional element for the empty spot needed in circular buffer */
-#define SYS_CONSOLE_USB_CDC_RD_BUFFER_SIZE_IDX0    129
+#define SYS_CONSOLE_USB_CDC_RD_BUFFER_SIZE_IDX0    513
 
 /* TX buffer size has one additional element for the empty spot needed in circular buffer */
-#define SYS_CONSOLE_USB_CDC_WR_BUFFER_SIZE_IDX0    129
+#define SYS_CONSOLE_USB_CDC_WR_BUFFER_SIZE_IDX0    513
 
 /* Console Driver Instance 0 RTOS Configurations*/
 #define SYS_CONSOLE_RTOS_STACK_SIZE_IDX0               256
@@ -94,7 +94,7 @@ extern "C" {
 
 #define SYS_CMD_ENABLE
 #define SYS_CMD_DEVICE_MAX_INSTANCES       SYS_CONSOLE_DEVICE_MAX_INSTANCES
-#define SYS_CMD_PRINT_BUFFER_SIZE          1024U
+#define SYS_CMD_PRINT_BUFFER_SIZE          512U
 #define SYS_CMD_BUFFER_DMA_READY
 
 /* Command System Service RTOS Configurations*/
@@ -104,7 +104,7 @@ extern "C" {
 #define SYS_CONSOLE_DEVICE_MAX_INSTANCES   			(1U)
 #define SYS_CONSOLE_UART_MAX_INSTANCES 	   			(0U)
 #define SYS_CONSOLE_USB_CDC_MAX_INSTANCES 	   		(1U)
-#define SYS_CONSOLE_PRINT_BUFFER_SIZE        		(200U)
+#define SYS_CONSOLE_PRINT_BUFFER_SIZE        		(512U)
 
 #define SYS_CONSOLE_USB_CDC_READ_WRITE_BUFFER_SIZE 	(512)
 
