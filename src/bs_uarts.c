@@ -9,42 +9,34 @@
 
 // *****************************************************************************
 // Message buffer and FIFO definitions
-#define DATA_LEN 1
 static bs_msg_buf_t tx_msg_buf_master = {0};
 static bs_msg_buf_t tx_msg_buf_slave[NUMBER_OF_SLAVES] = {0};
-
-typedef struct
-{
-    void (*teSetFunction)(void);
-    void (*teClearFunction)(void);
-} DRV_USART_TE_CONTROL;
 
 // *****************************************************************************
 // BSC USART object initialization
 static bs_uart_t bs_usart_objs[BS_UART_MAX] =
+{
     {
-        {
-            .addr = MASTER_ADDRESS,
-            .bs_usart_id = BS_UART_USART1_ID,
-            .sercom_regs = SERCOM1_REGS,
-            .te_pins = {SERCOM1_TE_A_PIN, SERCOM1_TE_B_PIN},
-            .p_msg_buf = &tx_msg_buf_master,
-        },
-        {
-            .addr = SLAVE_ADDRESS,
-            .bs_usart_id = BS_UART_USART4_ID,
-            .sercom_regs = SERCOM4_REGS,
-            .te_pins = {SERCOM4_TE_A_PIN, SERCOM4_TE_B_PIN},
-            .p_msg_buf = &tx_msg_buf_slave[0],
-        },
-        {
-            .addr = SLAVE_ADDRESS + 1,
-            .bs_usart_id = BS_UART_USART5_ID,
-            .sercom_regs = SERCOM5_REGS,
-            .te_pins = {SERCOM5_TE_A_PIN, SERCOM5_TE_B_PIN},
-            .p_msg_buf = &tx_msg_buf_slave[1],
-        }
-
+        .addr = MASTER_ADDRESS,
+        .bs_usart_id = MASTER_SERCOM_ID,
+        .sercom_regs = SERCOM1_REGS,
+        .te_pins = {SERCOM1_TE_A_PIN, SERCOM1_TE_B_PIN},
+        .p_msg_buf = &tx_msg_buf_master,
+    },
+    {
+        .addr = SLAVE_ADDRESS,
+        .bs_usart_id = SLAVE_SERCOM_ID_START,
+        .sercom_regs = SERCOM4_REGS,
+        .te_pins = {SERCOM4_TE_A_PIN, SERCOM4_TE_B_PIN},
+        .p_msg_buf = &tx_msg_buf_slave[0],
+    },
+    {
+        .addr = SLAVE_ADDRESS + 1,
+        .bs_usart_id = SLAVE_SERCOM_ID_START + 1,
+        .sercom_regs = SERCOM5_REGS,
+        .te_pins = {SERCOM5_TE_A_PIN, SERCOM5_TE_B_PIN},
+        .p_msg_buf = &tx_msg_buf_slave[1],
+    }
 };
 
 // *****************************************************************************
@@ -95,12 +87,9 @@ static inline void BS_USART_TE_Clear(bs_uart_t *p_bs_uart)
 // Function to get the BSC USART object by ID
 inline bs_uart_t *BS_UART_GetObject(BS_UART_ID usart_id)
 {
-    if (usart_id < BS_UART_MAX)
-    {
-        return &bs_usart_objs[usart_id];
-    }
-    configASSERT(0); // Invalid ID
-    return NULL;
+    //assert if BS_UART_ID is out of range
+    configASSERT(usart_id < BS_UART_MAX);
+    return &bs_usart_objs[usart_id];
 }
 
 // *****************************************************************************
@@ -198,16 +187,12 @@ void BS_UART_SendMessage(bs_uart_t *p_bs_uart)
     // calculate CRC
     bs_msg_buf_t *p_msg = p_bs_uart->p_msg_buf;
     MessageSetCRC(p_msg);
-    uint32_t actual_length = BS_MESSAGE_LEN(p_msg->data_len);
 
     // Set TE pin
     BS_USART_TE_Set(p_bs_uart);
-    // enable TX complete interrupt
-    p_bs_uart->sercom_regs->USART_INT.SERCOM_INTENSET =
-        (uint8_t)SERCOM_USART_INT_INTFLAG_TXC_Msk;
 
     // Send the message
-    DRV_USART_WriteBufferAdd(p_bs_uart->huart, (void *)p_msg, actual_length, &p_bs_uart->txBufferHandle);
+    DRV_USART_WriteBufferAdd(p_bs_uart->huart, (void *)p_msg, BS_MESSAGE_LEN(p_msg->data_len), &p_bs_uart->txBufferHandle);
     __NOP();
 }
 
@@ -346,14 +331,14 @@ bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_msg, BS_OP_t e
 
     // Check if FIFO is empty
     if (fifo_count(p_bs_uart) < 1)
-        xSemaphoreTake(p_bs_uart->data_semaphore, timeout_ms);
+        xSemaphoreTake(p_bs_uart->rx_complete_semaphore, timeout_ms);
 
     // After possible wait, check again
     if (fifo_count(p_bs_uart) > 0)
     {
         bs_msg_buf_t *packet_ptr = &p_bs_uart->rx_buffers[p_bs_uart->read_index];
         if (((expected_op == BS_OP_ANY) || (packet_ptr->op == expected_op)) &&
-            (MessageCheckCRC(packet_ptr)))
+                (MessageCheckCRC(packet_ptr)))
         {
             *pp_msg = packet_ptr;
             return true;
@@ -412,7 +397,7 @@ static void usartEventHandler(DRV_USART_BUFFER_EVENT event,
 
                 // Signal valid packet to the application
                 BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-                xSemaphoreGiveFromISR(p_bs_uart->data_semaphore,
+                xSemaphoreGiveFromISR(p_bs_uart->rx_complete_semaphore,
                                       &xHigherPriorityTaskWoken);
                 portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
             }
@@ -506,7 +491,6 @@ static void SERCOM_USART5_IdleHandler(TC_TIMER_STATUS status, uintptr_t context)
 static void inline SERCOM_USART_InterruptHandlerTXC(bs_uart_t *p_bs_uart)
 {
     // Clear the TXC interrupt flag
-    p_bs_uart->sercom_regs->USART_INT.SERCOM_INTENCLR = SERCOM_USART_INT_INTFLAG_TXC_Msk;
     p_bs_uart->sercom_regs->USART_INT.SERCOM_INTFLAG = SERCOM_USART_INT_INTFLAG_TXC_Msk;
 
     // Clear the TE pin
@@ -538,7 +522,6 @@ void SERCOM1_USART_InterruptHandlerRXC(void)
 {
     TP0_Set();
     TC1_TimerStart();
-    SERCOM1_USART_InterruptHandler();
     TP0_Clear();
 }
 
@@ -546,14 +529,12 @@ void SERCOM4_USART_InterruptHandlerRXC(void)
 {
     TP1_Set();
     TC4_TimerStart();
-    SERCOM4_USART_InterruptHandler();
     TP1_Set();
 }
 void SERCOM5_USART_InterruptHandlerRXC(void)
 {
     TP2_Set();
     TC5_TimerStart();
-    SERCOM5_USART_InterruptHandler();
     TP2_Clear();
 }
 
@@ -570,10 +551,12 @@ void BS_USART_Initialize(void)
     for (BS_UART_ID usart_id = 0; usart_id < BS_UART_MAX; usart_id++)
     {
         bs_uart_t *p_bs_uart = BS_UART_GetObject(usart_id);
-        p_bs_uart->write_index = 0;
-        p_bs_uart->read_index = 0;
-        p_bs_uart->data_semaphore = xSemaphoreCreateBinary();
+        
+        p_bs_uart->rx_complete_semaphore = xSemaphoreCreateBinary();
+        assert(p_bs_uart->rx_complete_semaphore != NULL);
+        
         p_bs_uart->tx_complete_semaphore = xSemaphoreCreateBinary();
+        assert(p_bs_uart->tx_complete_semaphore != NULL);
 
         // Single client handle
         p_bs_uart->huart = DRV_USART_Open(usart_id, DRV_IO_INTENT_READWRITE);
@@ -583,6 +566,9 @@ void BS_USART_Initialize(void)
 
         // Enable RX interrupt for idle detection on data is received over dma
         p_bs_uart->sercom_regs->USART_INT.SERCOM_INTENSET = (uint8_t)SERCOM_USART_INT_INTFLAG_RXC_Msk;
+
+        // enable TX complete interrupt
+        p_bs_uart->sercom_regs->USART_INT.SERCOM_INTENSET = (uint8_t)SERCOM_USART_INT_INTFLAG_TXC_Msk;
 
         // Start RX - store the buffer handle
         bs_msg_buf_t *first_buffer = GetNextWriteBuffer(p_bs_uart);

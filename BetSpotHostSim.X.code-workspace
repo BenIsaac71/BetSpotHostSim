@@ -10,7 +10,6 @@
     "settings": {
         "files.autoGuessEncoding": true,
         "C_Cpp.default.configurationProvider": "cl.eide",
-        "C_Cpp.errorSquiggles": "disabled",
         "files.associations": {
             ".eideignore": "ignore",
             "*.a51": "a51",
@@ -50,9 +49,6 @@
             "editor.autoIndent": "advanced"
         },
         "cortex-debug.variableUseNaturalFormat": false,
-        "cSpell.words": [
-            "printu"
-        ],
         "workbench.colorCustomizations": {
             "activityBar.activeBackground": "#65c89b",
             "activityBar.background": "#65c89b",

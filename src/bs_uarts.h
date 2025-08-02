@@ -2,11 +2,12 @@
 #define BS_UART_H
 
 // *****************************************************************************
-#include "definitions.h"
 #include "bs_protocol.h"
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
+
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 // *****************************************************************************
 #define FIFO_SIZE 8
@@ -30,10 +31,6 @@ typedef enum
 } BS_USART_BANK;
 
 // *****************************************************************************
-// Function pointer for TE pin operations
-typedef void (*TE_PIN_FUNCTION)(void);
-
-// *****************************************************************************
 // BSC USART object structuretypedef struct
 typedef struct
 {
@@ -48,7 +45,7 @@ typedef struct
     // SERCOM peripheral base address address
     sercom_registers_t *sercom_regs;
 
-    // TE pin control functions [BANK_A, BANK_B]
+    // TE pin control pins [BANK_A, BANK_B]
     PORT_PIN te_pins[BS_USART_BANK_MAX];
 
     // transmit message buffer
@@ -60,7 +57,7 @@ typedef struct
     volatile uint32_t read_index;
 
     // Counting semaphore for RX data availability
-    SemaphoreHandle_t data_semaphore;
+    SemaphoreHandle_t rx_complete_semaphore;
 
     // Binary semaphore for TX complete
     SemaphoreHandle_t tx_complete_semaphore;
@@ -90,5 +87,9 @@ void BS_UART_AdvanceRxPacket(bs_uart_t *p_bs_uart);
 bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_msg, BS_OP_t expected_op, uint32_t timeout_ms);
 
 void BS_USART_Initialize(void);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // BS_UART_H

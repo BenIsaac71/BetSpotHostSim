@@ -4,6 +4,8 @@
 // *****************************************************************************
 #include "definitions.h"
 #include "bs_uarts.h"
+#include "master.h"
+#include "slave.h"
 
 #ifdef __cplusplus  // Provide C++ Compatibility
 extern "C" {
