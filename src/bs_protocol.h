@@ -10,8 +10,8 @@ extern "C" {
 #endif
 
 // *****************************************************************************
-#define MAX_BET_SPOTS 2
-#define MAX_RGB_COLORS 4
+#define MAX_BET_SPOTS 3
+#define MAX_RGB_COLORS 5
 
 // *****************************************************************************
 typedef enum
@@ -114,6 +114,7 @@ typedef __PACKED_STRUCT
     bs_address_t address;
     uint8_t led_count;
     uint8_t hw_version;
+    uint8_t fw_version;
     bs_serial_number_t serial_number;
 } bs_get_registry_t;
 
@@ -172,11 +173,18 @@ typedef __PACKED_STRUCT
     bs_sensor_state_t state;
 } bs_get_sensor_state_t;
 
+
 // *****************************************************************************
 typedef __PACKED_STRUCT
 {
     uint8_t index;
-    color_t color;  // all pixels same color
+    uint8_t color_count;
+} bs_set_led_colors_header_t;
+
+typedef __PACKED_STRUCT
+{
+    bs_set_led_colors_header_t header;
+    color_t color[MAX_RGB_COLORS];
 } bs_set_led_colors_t;
 
 
@@ -201,6 +209,7 @@ typedef __PACKED_STRUCT
     uint8_t count;  //count of zero indicates all devices in the registry
     __PACKED_UNION
     {
+        uint8_t block[sizeof(bs_set_led_colors_t) * MAX_BET_SPOTS]; // Block of data for the set operation
         bs_set_sensor_parameters_t sensor_parameter[MAX_BET_SPOTS];
         bs_set_sensor_mode_t sensor_mode[MAX_BET_SPOTS];
         bs_set_led_colors_t led_colors[MAX_BET_SPOTS];

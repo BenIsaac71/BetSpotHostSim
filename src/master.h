@@ -25,7 +25,6 @@ typedef struct
     bs_uart_t *p_bs_uart; // pointer to the BSC USART object
     MASTER_STATES state;
     int diag_counter;
-    uint8_t test_count;
     int bs_count;
 } MASTER_DATA;
 

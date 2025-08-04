@@ -18,9 +18,10 @@ static slave_t slave_objs[NUMBER_OF_SLAVES] =
             },
             .led_count = 3,
             .hw_version = 1,
+            .fw_version = 1,
             .serial_number.bytes = {0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C},
         },
-        .sensor_values = {.data = 0x11, .int_flag = 0x22, .id = 0x33, .ac_data = 0x44},
+        .sensor_values = {.data = 0x11, .int_flag = 0x12, .id = 0x13, .ac_data = 0x14},
         .sensor_state = BSC_SENSOR_STATE_HAND,
         .p_check_in = &firstSpotIn, // Simulate SPOT_CHECK_IN pull up input from previous bet spot
     },
@@ -36,9 +37,10 @@ static slave_t slave_objs[NUMBER_OF_SLAVES] =
             },
             .led_count = 3,
             .hw_version = 1,
+            .fw_version = 1,
             .serial_number.bytes = {0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C},
         },
-        .sensor_values = {.data = 0x55, .int_flag = 0x66, .id = 0x77, .ac_data = 0x88},
+        .sensor_values = {.data = 0x21, .int_flag = 0x22, .id = 0x23, .ac_data = 0x24},
         .sensor_state = BSC_SENSOR_STATE_HAND,
         .p_check_in = &slave_objs[0].check_out, // Simulate SPOT_CHECK_IN pull up input from previous bet spot
     },
@@ -211,7 +213,7 @@ static void Block_Read(slave_t *p_slave_obj)
     bs_uart_t *p_bs_uart = p_slave_obj->p_bs_uart;
 
     // Slave receives messages from master
-    if (BS_UART_PeekRxPacket(p_bs_uart, &p_msg, BS_OP_ANY, 100))
+    if (BS_UART_WaitRxPacket(p_bs_uart, &p_msg, BS_OP_ANY, 100))
     {
         TP4_Set();
 

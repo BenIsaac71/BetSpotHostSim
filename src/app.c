@@ -99,16 +99,30 @@ static void cmd_set_sensor_mode(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **ar
 // *****************************************************************************
 static void cmd_set_led_colors(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
-    bs_multicast_set_messages_t msg =
+    // Example LED colors to set note testing equal/more/less than device count to same slave
+    static bs_multicast_set_messages_t msg =
     {
         .command = BS_OP_SET_LED_COLORS,
-        .count = 1,
-        .set.led_colors =
+        .count = 3,
+        .set.block =
         {
-            {
-                .index = 0,
-                .color = {0x00, 0x00, 0xFF}
-            }
+            0,//index
+            4, //color_count = 4
+            0x00, 0xFF, 0x00, // Red
+            0xFF, 0x00, 0x00, // Green
+            0x00, 0x00, 0xFF, // Blue
+            0x00, 0xFF, 0xFF, // Magenta
+            0, //index
+            2, //color_count
+            0x00, 0x00, 0xFF, // Blue
+            0x00, 0xFF, 0x00, // Red
+            0, //index
+            5, //color_count
+            0xFF, 0x00, 0xFF, // Cyan
+            0xFF, 0xFF, 0xFF, // White
+            0x00, 0xFF, 0x00, // Red
+            0x00, 0x00, 0xFF, // Blue
+            0xFF, 0xFF, 0x00, // Yellow
         }
     };
     cmd_set_service_tasks(&msg);
@@ -208,12 +222,13 @@ static void APP_State_Service_Tasks(void)
             for (int i = 0; i < rsp.count; i++)
             {
                 bs_get_registry_t *registry = &rsp.get.registry[i];
-                printu(" Address: %d.%d, LED Count: %d, HW "
-                       "Version: %02X, "
+                printu(" Address: %d.%d, LED Count: %d, "
+                        "HW Version: %02X, "
+                        "FW Version: %02X, "
                        "Serial Number: ",
                        registry->address.location.port,
                        registry->address.location.id, registry->led_count,
-                       registry->hw_version);
+                       registry->hw_version, registry->fw_version);
                 print_hex_data(registry->serial_number.bytes, sizeof(registry->serial_number));
             }
             break;
@@ -270,8 +285,8 @@ void APP_Initialize(void)
         1024,
         NULL,
         1U,
-        &MasterTaskHandle);
-
+       &MasterTaskHandle);
+#ifndef MASTER_ONLY
     for (int i = 0; i < NUMBER_OF_SLAVES; i++)
     {
         char slave_task_name[] = "SLAVEx_Tasks";
@@ -284,6 +299,7 @@ void APP_Initialize(void)
             1U,
             &SlaveObjectGet(i)->xTaskHandle);
     }
+#endif // !MASTER_ONLY
 
     appData.state = APP_STATE_INIT;
 }

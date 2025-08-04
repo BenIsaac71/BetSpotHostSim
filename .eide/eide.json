@@ -71,7 +71,8 @@
         "defineList": [
           "USE_FREERTOS",
           "__SAMD51J19A__",
-          "USE_EIDE"
+          "USE_EIDE",
+          "MASTER_ONLY"
         ]
       },
       "builderOptions": {

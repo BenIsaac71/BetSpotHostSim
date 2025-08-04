@@ -6,7 +6,7 @@ QueueHandle_t master_message_queueHandle;
 QueueHandle_t master_response_queueHandle;
 
 // *****************************************************************************
-bs_object_t bs_objects[MAX_BET_SPOTS] = {{.registry.address.addr = SLAVE_ADDRESS}};
+bs_object_t bs_objects[MAX_BET_SPOTS] = {};
 
 static MASTER_DATA master_data =
 {
@@ -79,7 +79,7 @@ static bool SetAddress(uint8_t addr)
     };
     BS_UART_BuildMessage(p_msg_buf, BS_OP_SET_ADDRESS, GLOBAL_ADDRESS, MASTER_ADDRESS, (uint8_t *)&msg_set_address, sizeof(bs_set_address_t));
     BS_UART_SendMessage(p_bs_uart);
-    if (BS_UART_PeekRxPacket(p_bs_uart, &p_rsp, BS_OP_SET_ADDRESS, 10) == pdPASS)
+    if (BS_UART_PeekRxPacket(p_bs_uart, &p_rsp, BS_OP_SET_ADDRESS, 100) == pdPASS)
     {
         if (p_rsp->from_addr == addr)
         {
@@ -134,7 +134,8 @@ static void ResetRegistry(void)
     vTaskDelay(pdMS_TO_TICKS(10));
 
     // Assign addresses to all bet spots
-    for (int i = 0; i < MAX_BET_SPOTS; i++)
+    // for (int i = 0; i < MAX_BET_SPOTS; i++)
+    int i = 0;
     {
         if (GetRegistry(GLOBAL_ADDRESS) && SetAddress(i + 1))
         {
@@ -211,17 +212,33 @@ static void SetLEDColors(bs_multicast_set_messages_t *set)
     bs_msg_buf_t *p_msg_buf = p_bs_uart->p_msg_buf;
     bs_msg_buf_t *p_rsp;
 
+    // Iterate through each bet spot's LED colors (   uint8_t index;    uint8_t color_count;    color_t color[color_count])
+    uint8_t *p = (uint8_t *)set->set.led_colors;
+
     for (int i = 0; i < set->count; i++)
     {
-        bs_set_led_colors_t *p_led_colors = &set->set.led_colors[i];
-        bs_object_t *bs_object = BSObjectGetValid(set->command, p_led_colors->index);
+        bs_set_led_colors_t *curr_led_colors = (bs_set_led_colors_t *)p;
+        uint8_t index = curr_led_colors->header.index;
+
+        bs_object_t *bs_object = BSObjectGetValid(set->command, index);
 
         if (bs_object == NULL)
         {
             break;
         }
-        uint8_t slave_addr = bs_object->registry.address.addr;
-        BS_UART_BuildMessage(p_msg_buf, BS_OP_SET_LED_COLORS, slave_addr, MASTER_ADDRESS, (uint8_t *)&p_led_colors->color, sizeof(color_t));
+        bs_registry_entry_t *p_registry = &bs_object->registry;
+
+        //from host message led count
+        uint8_t color_count = curr_led_colors->header.color_count;
+
+        // send no more than the registry's LED count
+        if (color_count > p_registry->led_count)
+        {
+            color_count = p_registry->led_count;
+        }
+
+        uint8_t slave_addr = p_registry->address.addr;
+        BS_UART_BuildMessage(p_msg_buf, BS_OP_SET_LED_COLORS, slave_addr, MASTER_ADDRESS, (uint8_t *)&curr_led_colors->color, sizeof(color_t)* color_count);
         BS_UART_SendMessage(p_bs_uart);
 
         if ((BS_UART_PeekRxPacket(p_bs_uart, &p_rsp, BS_OP_SET_LED_COLORS, 10) == pdPASS))
@@ -229,6 +246,8 @@ static void SetLEDColors(bs_multicast_set_messages_t *set)
             printu("Bet spot %d LED color set\n", slave_addr);
             BS_UART_AdvanceRxPacket(p_bs_uart);
         }
+        // increment the pointer to the next color set
+        p += sizeof(bs_set_led_colors_t) - sizeof(color_t)*MAX_RGB_COLORS  + sizeof(color_t) * curr_led_colors->header.color_count;
     }
 }
 
@@ -355,14 +374,15 @@ static void StateServiceHost(void)
 // *****************************************************************************
 static void StateDiag(void)
 {
+    static uint8_t test_count = 0;
     bs_msg_buf_t *p_msg;
     bs_uart_t *p_bs_uart_master = master_data.p_bs_uart;
 
-    for (int i = 0; i < NUMBER_OF_SLAVES; i++)
+    for (int i = 0; i < master_data.bs_count; i++)
     {
         uint8_t slave_address = SLAVE_ADDRESS + i;
 
-        bs_test_message_t test_msg = { .count = master_data.test_count };
+        bs_test_message_t test_msg = { .count = test_count};
         BS_UART_BuildMessage(p_bs_uart_master->p_msg_buf, BS_OP_SET_TEST, slave_address, MASTER_ADDRESS, (uint8_t *)&test_msg, sizeof(test_msg));
         BS_UART_SendMessage(p_bs_uart_master);
 
@@ -380,6 +400,7 @@ static void StateDiag(void)
             printu("No message received from S%d\n", i);
         }
     }
+    test_count++;
     if (master_data.diag_counter > 0)
     {
         master_data.diag_counter--; // Decrement diagnostic counter
@@ -411,6 +432,7 @@ void MASTER_Tasks(void *argument)
             break;
         case MASTER_STATE_DIAG:
             StateDiag();
+            vTaskDelay(10);
             break;
         default:
             break;

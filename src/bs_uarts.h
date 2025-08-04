@@ -85,6 +85,7 @@ void BS_UART_BlockWriteComplete(bs_uart_t *p_bs_uart);
 
 void BS_UART_AdvanceRxPacket(bs_uart_t *p_bs_uart);
 bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_msg, BS_OP_t expected_op, uint32_t timeout_ms);
+bool BS_UART_WaitRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_msg, BS_OP_t expected_op, uint32_t timeout_ms);
 
 void BS_USART_Initialize(void);
 

@@ -350,6 +350,28 @@ bool BS_UART_PeekRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_msg, BS_OP_t e
     return false;
 }
 
+bool BS_UART_WaitRxPacket(bs_uart_t *p_bs_uart, bs_msg_buf_t **pp_msg, BS_OP_t expected_op, uint32_t timeout_ms)
+{
+    if (!p_bs_uart || !pp_msg)
+        return false;
+
+    if (xSemaphoreTake(p_bs_uart->rx_complete_semaphore, timeout_ms) == pdTRUE)
+    {
+        bs_msg_buf_t *packet_ptr = &p_bs_uart->rx_buffers[p_bs_uart->read_index];
+        if (((expected_op == BS_OP_ANY) || (packet_ptr->op == expected_op)) &&
+                (MessageCheckCRC(packet_ptr)))
+        {
+            *pp_msg = packet_ptr;
+            return true;
+        }
+        BS_UART_AdvanceRxPacket(p_bs_uart);
+    }
+
+    *pp_msg = NULL;
+    return false;
+}
+
+
 // *****************************************************************************
 static bs_msg_buf_t *GetNextWriteBuffer(bs_uart_t *p_bs_uart)
 {
@@ -477,6 +499,7 @@ static void SERCOM_USART1_IdleHandler(TC_TIMER_STATUS status, uintptr_t context)
 {
     SERCOM_USART_IdleHandler((bs_uart_t *)context);
 }
+#ifndef MASTER_ONLY
 static void SERCOM_USART4_IdleHandler(TC_TIMER_STATUS status, uintptr_t context)
 {
     SERCOM_USART_IdleHandler((bs_uart_t *)context);
@@ -485,6 +508,7 @@ static void SERCOM_USART5_IdleHandler(TC_TIMER_STATUS status, uintptr_t context)
 {
     SERCOM_USART_IdleHandler((bs_uart_t *)context);
 }
+#endif
 
 // *****************************************************************************
 // TXC interrupt handlers for SERCOM USARTS
@@ -545,11 +569,16 @@ void BS_USART_Initialize(void)
 
     // Timer callbacks for idle handlers
     TC1_TimerCallbackRegister(SERCOM_USART1_IdleHandler, (uintptr_t)BS_UART_GetObject(BS_UART_USART1_ID));
+#ifndef MASTER_ONLY
     TC4_TimerCallbackRegister(SERCOM_USART4_IdleHandler, (uintptr_t)BS_UART_GetObject(BS_UART_USART4_ID));
     TC5_TimerCallbackRegister(SERCOM_USART5_IdleHandler, (uintptr_t)BS_UART_GetObject(BS_UART_USART5_ID));
-
+#endif
     for (BS_UART_ID usart_id = 0; usart_id < BS_UART_MAX; usart_id++)
     {
+#ifdef MASTER_ONLY
+        if (usart_id != MASTER_SERCOM_ID)
+            continue;
+#endif
         bs_uart_t *p_bs_uart = BS_UART_GetObject(usart_id);
         
         p_bs_uart->rx_complete_semaphore = xSemaphoreCreateBinary();
