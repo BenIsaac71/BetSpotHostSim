@@ -4,8 +4,7 @@
   "dependenceList": [],
   "srcDirs": [
     "src",
-    "BetSpotHostSim.X",
-    "../common/third_party/RTT"
+    "BetSpotHostSim.X"
   ],
   "virtualFolder": {
     "name": "<virtual_root>",
@@ -65,7 +64,9 @@
           "src/packs/ATSAMD51J19A_DFP/component",
           "src/packs/ATSAMD51J19A_DFP/instance",
           "src/packs/CMSIS/CMSIS/Core/Include",
-          "src/config/default/peripheral/bscuarts"
+          "src/config/default/peripheral/bscuarts",
+          "../common/Color/Include",
+          "../common/bs_protocol"
         ],
         "libList": [],
         "defineList": [

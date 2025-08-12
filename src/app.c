@@ -8,6 +8,8 @@ TaskHandle_t MasterTaskHandle;
 extern QueueHandle_t master_message_queueHandle;
 extern QueueHandle_t master_response_queueHandle;
 
+static bs_multicast_set_messages_t msg;
+
 // *****************************************************************************
 static void cmd_set_service_tasks(bs_multicast_set_messages_t *p_msg)
 {
@@ -27,51 +29,46 @@ static void cmd_com_test(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
     // Parse the first argument (count)
     int count = (argc > 1) ? atoi(argv[1]) : 1;
 
-    bs_multicast_set_messages_t msg =
-    {
-        .command = BS_OP_SET_TEST,
-        .count = 1,
-        .set.test_message =
-        {
-            .number_of_times = count
-        }
-    };
+    msg.command = BS_OP_SET_TEST,
+    msg.count = 1,
+    msg.set.test_message.number_of_times = count;
     cmd_set_service_tasks(&msg);
 }
 
 // *****************************************************************************
 static void cmd_set_reset_registry(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
-    bs_multicast_set_messages_t msg =
-    {
-        .command = BS_OP_RESET_REGISTRY,
-    };
+    msg.command = BS_OP_RESET_REGISTRY;
+    cmd_set_service_tasks(&msg);
+}
+
+// *****************************************************************************
+static void cmd_set_reset_all(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
+{
+    msg.command = BS_OP_RESET;
     cmd_set_service_tasks(&msg);
 }
 
 // *****************************************************************************
 static void cmd_set_sensor_parameters(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
-    bs_multicast_set_messages_t msg =
+    msg.command = BS_OP_SET_SENSOR_PARAMETERS;
+    msg.count = 1;
+    msg.set.sensor_parameter[0] = (bs_set_sensor_parameters_t)
     {
-        .command = BS_OP_SET_SENSOR_PARAMETERS,
-        .count = 1,
-        .set.sensor_parameter =
+        .index = 0,
+        .sensor =
         {
+            .mode = BSC_SENSOR_MODE_HAND,
+            .parameters =
             {
-                .index = 0,
-                .sensor = {
-                    .mode = BSC_SENSOR_MODE_HAND,
-                    .parameters = {
-                        .conf1 = 0x08,
-                        .conf2 = 0x09,
-                        .conf3 = 0x0A,
-                        .thdl = 0x0B,
-                        .thdh = 0x0C,
-                        .canc = 0x0D,
-                        .conf4 = 0x0E
-                    }
-                }
+                .conf1 = 0x08,
+                .conf2 = 0x09,
+                .conf3 = 0x0A,
+                .thdl  = 0x0B,
+                .thdh  = 0x0C,
+                .canc  = 0x0D,
+                .conf4 = 0x0E
             }
         }
     };
@@ -81,17 +78,12 @@ static void cmd_set_sensor_parameters(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, cha
 // *****************************************************************************
 static void cmd_set_sensor_mode(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
-    bs_multicast_set_messages_t msg =
+    msg.command = BS_OP_SET_SENSOR_MODE;
+    msg.count = 1;
+    msg.set.sensor_mode[0] = (bs_set_sensor_mode_t)
     {
-        .command = BS_OP_SET_SENSOR_MODE,
-        .count = 1,
-        .set.sensor_mode =
-        {
-            {
-                .index = 0,
-                .mode = BSC_SENSOR_MODE_CHIP
-            }
-        }
+        .index = 0,
+        .mode = BSC_SENSOR_MODE_CHIP
     };
     cmd_set_service_tasks(&msg);
 }
@@ -99,62 +91,92 @@ static void cmd_set_sensor_mode(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **ar
 // *****************************************************************************
 static void cmd_set_led_colors(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
-    // Example LED colors to set note testing equal/more/less than device count to same slave
-    static bs_multicast_set_messages_t msg =
+    msg.command = BS_OP_SET_LED_COLORS;
+    msg.count = 1;
+    msg.set.led_colors[0] = (bs_set_led_colors_t)
     {
-        .command = BS_OP_SET_LED_COLORS,
-        .count = 3,
-        .set.block =
-        {
-            0,//index
-            4, //color_count = 4
-            0x00, 0xFF, 0x00, // Red
-            0xFF, 0x00, 0x00, // Green
-            0x00, 0x00, 0xFF, // Blue
-            0x00, 0xFF, 0xFF, // Magenta
-            0, //index
-            2, //color_count
-            0x00, 0x00, 0xFF, // Blue
-            0x00, 0xFF, 0x00, // Red
-            0, //index
-            5, //color_count
-            0xFF, 0x00, 0xFF, // Cyan
-            0xFF, 0xFF, 0xFF, // White
-            0x00, 0xFF, 0x00, // Red
-            0x00, 0x00, 0xFF, // Blue
-            0xFF, 0xFF, 0x00, // Yellow
-        }
+        .header = { .index = 0, .color_count = 20 },
     };
+    color_t *p_colors = msg.set.led_colors[0].color;
+
+    // Example LED colors to set note testing equal/more/less than device count to same slave
+    if (argc == 1)
+    {
+
+        for (int i = 0; i < 20; i++)
+        {
+            p_colors[i] = (color_t)
+            {
+                .r = 0x00, .g = 0x00, .b = 0x00
+            };
+        }
+    }
+    else if (argc == 2)
+    {
+        // 1 arg: 6-digit hex RGB for all 20 LEDs
+        unsigned int rgb = (int)strtol(argv[1], NULL, 16);
+        for (int i = 0; i < 20; i++)
+        {
+            p_colors[i] = (color_t)
+            {
+                .r = (rgb >> 16) & 0xFF,
+                .g = (rgb >> 8) & 0xFF,
+                .b = rgb & 0xFF
+            };
+        }
+    }
+    else if (argc == 3)
+    {
+        // 2 args: first 15 LEDs = first RGB, last 5 = second RGB
+        unsigned int rgb;
+        rgb = (int)strtol(argv[1], NULL, 16);
+        for (int i = 0; i < 14; i++)
+        {
+            p_colors[i] = (color_t)
+            {
+                .r = (rgb >> 16) & 0xFF,
+                .g = (rgb >> 8) & 0xFF,
+                .b = rgb & 0xFF
+            };
+        }
+        rgb = (int)strtol(argv[2], NULL, 16);
+        for (int i = 14; i < 20; i++)
+        {
+            p_colors[i] = (color_t)
+            {
+                .r = (rgb >> 16) & 0xFF,
+                .g = (rgb >> 8) & 0xFF,
+                .b = rgb & 0xFF
+            };
+        }
+    }
+    else
+    {
+        printu("Usage: sled [RRGGBB] [RRGGBB]\n");
+        return;
+    }
+
     cmd_set_service_tasks(&msg);
 }
 
 // *****************************************************************************
 static void cmd_get_registry(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
-    bs_multicast_set_messages_t msg =
-    {
-        .command = BS_OP_GET_REGISTRY,
-    };
+    msg.command = BS_OP_GET_REGISTRY,
     cmd_set_service_tasks(&msg);
 }
 
 // *****************************************************************************
 static void cmd_get_sensor_values(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
-    bs_multicast_set_messages_t msg =
-    {
-        .command = BS_OP_GET_SENSOR_VALUES,
-    };
+    msg.command = BS_OP_GET_SENSOR_VALUES,
     cmd_set_service_tasks(&msg);
 }
 
 // *****************************************************************************
 static void cmd_get_sensor_state(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 {
-    bs_multicast_set_messages_t msg =
-    {
-        .command = BS_OP_GET_SENSOR_STATE,
-    };
+    msg.command = BS_OP_GET_SENSOR_STATE,
     cmd_set_service_tasks(&msg);
 }
 
@@ -194,17 +216,18 @@ static void cmd_idle(SYS_CMD_DEVICE_NODE *pCmdIO, int argc, char **argv)
 // *****************************************************************************
 static const SYS_CMD_DESCRIPTOR comm_cmds[] =
 {
-    {"ct", cmd_com_test, ": Comm test command      "},
-    {"sr", cmd_set_reset_registry, ": Reset bet spot registry"},
+    {"ct", cmd_com_test,              ": Comm test command      "},
+    {"sr", cmd_set_reset_registry,    ": Reset bet spot registry"},
+    {"sx", cmd_set_reset_all,         ": Reset all bet spots    "},
     {"sp", cmd_set_sensor_parameters, ": Set sensor parameters  "},
-    {"sm", cmd_set_sensor_mode, ": Set sensor mode        "},
-    {"sl", cmd_set_led_colors, ": Set leds color         "},
-    {"gr", cmd_get_registry, ": Get bet spot registry  "},
-    {"gv", cmd_get_sensor_values, ": Get sensor values      "},
-    {"gs", cmd_get_sensor_state, ": Get sensor state       "},
-    {"ta", cmd_test_a, ": Test A                 "},
-    {"tb", cmd_test_b, ": Test B                 "},
-    {"id", cmd_idle, ": Idle test looping      "}
+    {"sm", cmd_set_sensor_mode,       ": Set sensor mode        "},
+    {"sl", cmd_set_led_colors,        ": Set leds color         "},
+    {"gr", cmd_get_registry,          ": Get bet spot registry  "},
+    {"gv", cmd_get_sensor_values,     ": Get sensor values      "},
+    {"gs", cmd_get_sensor_state,      ": Get sensor state       "},
+    {"ta", cmd_test_a,                ": Test A                 "},
+    {"tb", cmd_test_b,                ": Test B                 "},
+    {"id", cmd_idle,                  ": Idle test looping      "}
 };
 
 // *****************************************************************************
@@ -223,8 +246,8 @@ static void APP_State_Service_Tasks(void)
             {
                 bs_get_registry_t *registry = &rsp.get.registry[i];
                 printu(" Address: %d.%d, LED Count: %d, "
-                        "HW Version: %02X, "
-                        "FW Version: %02X, "
+                       "HW Version: %02X, "
+                       "FW Version: %02X, "
                        "Serial Number: ",
                        registry->address.location.port,
                        registry->address.location.id, registry->led_count,
@@ -285,7 +308,7 @@ void APP_Initialize(void)
         1024,
         NULL,
         1U,
-       &MasterTaskHandle);
+        &MasterTaskHandle);
 #ifndef MASTER_ONLY
     for (int i = 0; i < NUMBER_OF_SLAVES; i++)
     {

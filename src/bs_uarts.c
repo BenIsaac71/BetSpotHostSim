@@ -400,17 +400,12 @@ static void usartEventHandler(DRV_USART_BUFFER_EVENT event,
     case DRV_USART_BUFFER_EVENT_COMPLETE:
         if (bufferHandle == p_bs_uart->rxBufferHandle)
         {
-
-            // int bytes_received = DRV_USART_BufferCompletedBytesGet(p_bs_uart->rxBufferHandle); //This only work for usart interrupt mode
-            int bytes_received = DMAC_ChannelGetTransferredCount(DRV_USART_RCV_DMA_CH_IDX0 + p_bs_uart->bs_usart_id); // assumes channels are in order
-
             //  Check if the last received buffer is valid
             uint32_t current_buffer_index = (p_bs_uart->write_index - 1) & FIFO_MASK;
             bs_msg_buf_t *p_msg = &p_bs_uart->rx_buffers[current_buffer_index];
             if (
                 (p_msg->stx == BS_MESSAGE_STX) &&
-                ((p_msg->to_addr == p_bs_uart->addr) || (p_msg->to_addr == GLOBAL_ADDRESS)) &&
-                ((bytes_received == BS_MESSAGE_LEN(p_msg->data_len)) || (bytes_received == BS_MESSAGE_LEN(p_msg->data_len) - 1)) // DMA hw can report n or n -1 when xfer aborted
+                ((p_msg->to_addr == p_bs_uart->addr) || (p_msg->to_addr == GLOBAL_ADDRESS)) 
             )
             {
                 // Valid packet, get next buffer to store new read

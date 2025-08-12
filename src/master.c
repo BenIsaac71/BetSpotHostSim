@@ -1,4 +1,3 @@
-#include <string.h>
 #include "app.h"
 
 // *****************************************************************************
@@ -79,7 +78,7 @@ static bool SetAddress(uint8_t addr)
     };
     BS_UART_BuildMessage(p_msg_buf, BS_OP_SET_ADDRESS, GLOBAL_ADDRESS, MASTER_ADDRESS, (uint8_t *)&msg_set_address, sizeof(bs_set_address_t));
     BS_UART_SendMessage(p_bs_uart);
-    if (BS_UART_PeekRxPacket(p_bs_uart, &p_rsp, BS_OP_SET_ADDRESS, 100) == pdPASS)
+    if (BS_UART_PeekRxPacket(p_bs_uart, &p_rsp, BS_OP_SET_ADDRESS, 10) == pdPASS)
     {
         if (p_rsp->from_addr == addr)
         {
@@ -134,8 +133,7 @@ static void ResetRegistry(void)
     vTaskDelay(pdMS_TO_TICKS(10));
 
     // Assign addresses to all bet spots
-    // for (int i = 0; i < MAX_BET_SPOTS; i++)
-    int i = 0;
+    for (int i = 0; i < MAX_BET_SPOTS; i++)
     {
         if (GetRegistry(GLOBAL_ADDRESS) && SetAddress(i + 1))
         {
@@ -143,6 +141,21 @@ static void ResetRegistry(void)
         }
     }
     printu("%d Bet spots initialized\n", master_data.bs_count);
+}
+
+static void ResetAll(void)
+{
+    bs_uart_t *p_bs_uart = master_data.p_bs_uart;
+    bs_msg_buf_t *p_msg_buf = p_bs_uart->p_msg_buf;
+
+    // Reset all bet spot addresses, no reply expected
+    memset(bs_objects, 0, sizeof(bs_objects));
+
+    BS_UART_BuildMessage(p_msg_buf, BS_OP_RESET, GLOBAL_ADDRESS, MASTER_ADDRESS, NULL, 0);
+    BS_UART_SendMessage(p_bs_uart);
+    BS_UART_BlockWriteComplete(p_bs_uart);
+    vTaskDelay(pdMS_TO_TICKS(1000));
+    ResetRegistry();
 }
 
 // *****************************************************************************
@@ -336,7 +349,7 @@ static void StateServiceHost(void)
 {
     bs_multicast_set_messages_t set;
 
-    if (xQueueReceive(master_message_queueHandle, &set, portMAX_DELAY) == pdPASS)
+    if (xQueueReceive(master_message_queueHandle, &set, 100) == pdPASS)
     {
         switch (set.command)
         {
@@ -345,6 +358,9 @@ static void StateServiceHost(void)
             break;
         case BS_OP_RESET_REGISTRY:
             ResetRegistry();
+            break;
+        case BS_OP_RESET:
+            ResetAll();
             break;
         case BS_OP_SET_SENSOR_PARAMETERS:
             SetSensorParameters(&set);
